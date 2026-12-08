@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quality Control System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<style>
+  :root{
+    --ink:#1b2430; --muted:#5b6675; --faint:#8a94a3; --line:#e2e6ec; --bg:#f4f6f9; --surface:#fff;
+    --navy:#1e3a6b; --accent:#2c5aa0; --accent-soft:#e8eef8; --danger:#b42318; --danger-soft:#fdecea;
+    --warn-soft:#fff6e5; --ok-soft:#e9f6ee; --radius:10px; color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;color:var(--ink);background:var(--bg);line-height:1.45}
+  button,input,select,textarea{font:inherit;color:inherit}
+  .layout{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+  .side{background:var(--navy);color:#dfe7f5;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+  .side .brand{padding:20px 20px 16px;font-weight:700;font-size:16px;color:#fff;letter-spacing:-.01em}
+  .side .brand small{display:block;font-weight:500;font-size:12px;color:#a9b8d3;margin-top:2px}
+  .side nav{display:flex;flex-direction:column;gap:2px;padding:4px 10px}
+  .side nav a{color:#cdd8ec;text-decoration:none;padding:9px 12px;border-radius:8px;font-weight:500}
+  .side nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+  .side nav a.on{background:rgba(255,255,255,.14);color:#fff}
+  .side .me{margin-top:auto;padding:14px 20px;border-top:1px solid rgba(255,255,255,.12);font-size:13px}
+  .side .me b{color:#fff;display:block}
+  .side .me button{margin-top:8px;background:transparent;border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:7px;padding:5px 10px;cursor:pointer;font-size:12.5px}
+  .side .persist{padding:10px 20px 16px;font-size:11.5px;color:#a9b8d3;line-height:1.4}
+  main{padding:28px 32px;min-width:0;max-width:1400px}
+  h1{font-size:21px;margin:0 0 4px;letter-spacing:-.01em}
+  h2{font-size:15px;margin:0 0 12px}
+  .sub{color:var(--muted);margin:0 0 20px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+  .card h2 .n{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:12px;text-align:center;line-height:22px;margin-right:8px}
+  .muted{color:var(--muted)} .faint{color:var(--faint)} .small{font-size:12.5px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .between{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  .grid{display:grid;gap:14px 18px}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))} .g3{grid-template-columns:repeat(3,minmax(0,1fr))} .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .full{grid-column:1/-1}
+  label.f{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600;color:var(--muted)}
+  label.f .req{color:var(--danger)}
+  input.i,select.i,textarea.i{width:100%;background:#fff;border:1px solid #cdd3dc;border-radius:8px;padding:9px 11px;font-size:14px;font-weight:400;color:var(--ink)}
+  input.i:focus,select.i:focus,textarea.i:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  .i.bad{border-color:var(--danger);background:#fffafa}
+  .ferr{color:var(--danger);font-size:12px;font-weight:500}
+  textarea.i{resize:vertical}
+  .btn{font-weight:600;border-radius:8px;padding:8px 14px;border:1px solid #cdd3dc;background:#fff;cursor:pointer;white-space:nowrap}
+  .btn:hover{background:#f6f8fb}
+  .btn.p{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.p:hover{background:#244c8a}
+  .btn.d{color:var(--danger);border-color:#efc2bd}
+  .btn.s{padding:5px 10px;font-size:12.5px}
+  .btn.link{border:none;background:none;color:var(--accent);padding:0;font-weight:600}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{border:1px solid #cdd3dc;background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;font-size:13px;font-weight:500}
+  .chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--navy)}
+  .tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:#eef1f5;border:1px solid var(--line);white-space:nowrap;margin:1px 4px 1px 0}
+  .tag.a1{background:#fff4e0;border-color:#f1d7a6;color:#7a4b00}
+  .tag.a2{background:#fdecea;border-color:#f3c7c2;color:#8a1c12}
+  .tag.a3{background:#e8eef8;border-color:#c8d6ee;color:var(--navy)}
+  .tag.a4{background:#f1edf8;border-color:#d9cdee;color:#4b2e83}
+  .tag.off{color:var(--faint)}
+  .tablewrap{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:auto}
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:10px;border-bottom:1px solid var(--line);white-space:nowrap;background:#fff;position:sticky;top:0}
+  th.sort{cursor:pointer;user-select:none} th.sort:hover{color:var(--ink)}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13.5px}
+  tr:last-child td{border-bottom:none}
+  tr.click{cursor:pointer} tr.click:hover td{background:#f8fafd}
+  .nw{white-space:nowrap} .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .empty{padding:36px;text-align:center;color:var(--muted)}
+  .notice{padding:12px 16px;border-radius:var(--radius);background:var(--warn-soft);border:1px solid #f1d7a6;margin-bottom:16px;font-size:13.5px}
+  .notice.info{background:#eef3fb;border-color:#cbd9f0}
+  .errbox{padding:12px 16px;border-radius:var(--radius);background:var(--danger-soft);border:1px solid #f3c7c2;color:#7a1a12;margin-bottom:16px}
+  .errbox ul{margin:6px 0 0;padding-left:18px}
+  .lines{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+  .line{border:1px solid #cdd3dc;border-radius:8px;padding:10px 12px;cursor:pointer;background:#fff;text-align:left}
+  .line.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent)}
+  .line b{display:block} .line span{color:var(--muted);font-size:12.5px}
+  .line.add{border-style:dashed;color:var(--accent);font-weight:600;display:flex;align-items:center;justify-content:center}
+  .arow{display:grid;grid-template-columns:170px 130px 110px 1fr 36px;gap:10px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+  .arow:first-of-type{border-top:none}
+  .xbtn{border:1px solid #cdd3dc;background:#fff;border-radius:8px;height:38px;width:36px;cursor:pointer;color:var(--muted);font-size:16px}
+  .thumbs{display:flex;gap:10px;flex-wrap:wrap}
+  .thumb{position:relative;width:110px;height:110px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#f1f3f6;cursor:zoom-in}
+  .thumb img{width:100%;height:100%;object-fit:cover}
+  .thumb button{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:12px}
+  .upload{width:110px;height:110px;border:1px dashed #b9c2cf;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--accent);font-weight:600;font-size:12.5px;cursor:pointer;background:#fff}
+  .modal{position:fixed;inset:0;background:rgba(15,23,35,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:40;overflow:auto}
+  .mbox{background:#fff;border-radius:12px;width:min(860px,100%);padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .lightbox{position:fixed;inset:0;background:rgba(10,14,20,.85);display:flex;align-items:center;justify-content:center;z-index:60;cursor:zoom-out;padding:24px}
+  .lightbox img{max-width:100%;max-height:100%;border-radius:6px}
+  .kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 20px;margin:0}
+  .kv dt{font-size:12px;color:var(--muted);font-weight:600} .kv dd{margin:2px 0 0;overflow-wrap:anywhere}
+  .kv .wide{grid-column:1/-1}
+  .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+  .subh{font-size:13px;font-weight:700;margin:18px 0 8px;color:var(--ink,#1b2330)}
+  .tile{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .tile .l{font-size:12px;color:var(--muted);font-weight:600} .tile .v{font-size:26px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .tile .h{font-size:12px;color:var(--muted)}
+  .charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .bars{display:grid;grid-template-columns:minmax(110px,36%) 1fr 44px;gap:8px 10px;align-items:center}
+  .bars .lb{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bars .tr{height:14px} .bars .fl{height:14px;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px}
+  .bars .fl.zero{background:var(--line)}
+  .bars .vv{text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
+  .cols{display:flex;align-items:flex-end;gap:10px;height:180px;padding-top:16px;border-bottom:1px solid var(--line)}
+  .cols .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+  .cols .b{width:70%;max-width:44px;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px}
+  .cols .t{font-size:12px;font-variant-numeric:tabular-nums;margin-bottom:4px}
+  .colsx{display:flex;gap:10px} .colsx div{flex:1;text-align:center;font-size:11.5px;color:var(--muted);padding-top:6px}
+  .tip{position:fixed;z-index:70;background:#1b2430;color:#fff;padding:7px 10px;border-radius:8px;font-size:12.5px;pointer-events:none;max-width:260px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b2430;color:#fff;padding:11px 18px;border-radius:8px;font-weight:500;z-index:80;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+  .filters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:12px}
+  .filters label.f{font-size:11.5px}
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+  .tabs button{border:none;background:none;padding:10px 14px;cursor:pointer;color:var(--muted);font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tabs button.on{color:var(--navy);border-bottom-color:var(--accent)}
+  .login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .login .card{width:min(560px,100%)}
+  .ubtn{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 14px;margin-bottom:8px;cursor:pointer}
+  .ubtn:hover{border-color:var(--accent);background:#f8fafd}
+  .hist td{font-size:13px}
+  .srow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0}
+  .ncrcount{display:inline-block;min-width:28px;text-align:center;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--navy);font-weight:700}
+  .ncrcount.zero{background:#eef1f5;color:var(--faint);font-weight:500}
+  .tag.upd{background:#fff4e0;border-color:#f1d7a6;color:#7a4b00}
+  .tag.sub{background:#e9f6ee;border-color:#bfe3cc;color:#14532d}
+  .navbadge{display:inline-block;margin-left:6px;background:#eb6834;color:#fff;border-radius:999px;padding:0 7px;font-size:11.5px;font-weight:700}
+  .thumb.filebox{display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:default;background:#fff;padding:8px;text-align:center}
+  .thumb.filebox .ext{font-weight:700;color:var(--accent);font-size:15px} .thumb.filebox .fname{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:94px;margin:4px 0}
+  .thumb.filebox button,.thumb.filebox button.dl{position:static;background:var(--accent-soft);color:var(--navy);padding:2px 8px}
+  .picker{position:relative}
+  .plist{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid #cdd3dc;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:300px;overflow:auto}
+  .plist button{display:block;width:100%;text-align:left;border:none;background:#fff;padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line)}
+  .plist button:hover{background:var(--accent-soft)} .plist button b{display:block;font-size:13px} .plist button span{font-size:12px;color:var(--muted)}
+  .pnone{padding:10px 12px;color:var(--muted);font-size:12.5px}
+  .picked{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--accent);background:var(--accent-soft);border-radius:8px;padding:7px 10px;font-weight:400;font-size:13.5px;color:var(--ink)}
+  .stabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+  .stab{border:1px solid #cdd3dc;background:#fff;border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:600;font-size:13px;display:flex;align-items:center;gap:8px}
+  .stab .cnt{background:#eef1f5;border-radius:999px;padding:0 7px;font-size:12px;color:var(--muted)}
+  .stab.on{background:var(--navy);border-color:var(--navy);color:#fff} .stab.on .cnt{background:rgba(255,255,255,.2);color:#fff}
+  .stab.zero{color:var(--faint);font-weight:500}
+  .pies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .pies .card{margin:0;background:#fbfcfd}
+  .piewrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+  table.legend{width:100%} table.legend td{padding:5px 6px;font-size:13px;border-bottom:1px solid var(--line)} table.legend tr:last-child td{border-bottom:none}
+  table.legend .lbl{width:100%} table.legend tr.tot td{font-weight:600}
+  .sw{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:middle}
+  .chip.s{padding:3px 10px;font-size:12px}
+  @media (max-width:1200px){.pies{grid-template-columns:1fr 1fr}}
+  table.stg td{vertical-align:top}
+  table.lst th,table.lst td{padding:8px 7px;font-size:13px}
+  table.lst th{font-size:11.5px}
+  .sum dt{font-weight:600;color:var(--muted);font-size:12.5px;margin-top:10px} .sum dd{margin:2px 0 0}
+  @media (max-width:1100px){.filters{grid-template-columns:repeat(3,minmax(0,1fr))}.charts{grid-template-columns:1fr}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:820px){.layout{grid-template-columns:1fr}.side{position:static;height:auto}.side nav{flex-direction:row;flex-wrap:wrap}.side .me,.side .persist{display:none}main{padding:18px}.g3,.g2,.tiles{grid-template-columns:1fr 1fr}.arow{grid-template-columns:1fr 1fr}.filters{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div id="root"><div style="padding:40px;color:#5b6675">Loading…</div></div>
+<script>
+(function(){
+const {useState,useEffect,useMemo,useRef} = React;
+const html = htm.bind(React.createElement);
+
+/* ================= constants ================= */
+const ACTIONS = [
+  {key:"Rework", cls:"a1", desc:"Correct the existing goods (polish, process again…)"},
+  {key:"Remake", cls:"a2", desc:"Produce replacement goods"},
+  {key:"Sorting", cls:"a3", desc:"Sort goods to separate acceptable and defective"},
+  {key:"Scrap", cls:"a4", desc:"Scrap the goods"}
+];
+const ACT_CLS = Object.fromEntries(ACTIONS.map(a => [a.key, a.cls]));
+const UNKNOWN = "Unknown";
+const OTHER = "Other";
+const ROLES = {qc:"QC", mgmt:"Management", admin:"Admin", sales:"Sales"};
+const MAX_PHOTOS = 6;
+const opt = (id, name) => ({id, name, active:true});
+const DEFAULT_CONFIG = {
+  stages:[["Nguyên liệu 1","Material Production 1"],["Nguyên liệu 2","Material Production 2"],["Laser","Laser"],["Gia Công","Machining"],["Thủ Công","Manual Finishing"],["Đánh Bóng","Polishing"],["Kiểm khóa","Lock Inspection"],["Đóng gói","Packing"],["Giao hàng","Delivery"]].map(([i,n]) => opt(i,n)),
+  defects:[["Sai màu","Incorrect Color"],["Sai vân","Incorrect Pattern"],["Mẻ/nứt/vỡ","Chipped / Cracked / Broken"],["Lỗi bề mặt","Surface Defect"],["Lệch vành","Uneven Rim"],["Bột khí","Air Bubbles"],["Khác","Other"]].map(([i,n]) => opt(i,n)),
+  units:["pcs","sheet","rod","kg"].map(n => opt(n,n)),
+  complaintTypes:["Incorrect Color","Incorrect Pattern","Chipped / Cracked / Broken","Surface Defect","Uneven Rim","Air Bubbles","Other"].map(n => opt(n,n)),
+  unitsProvisional:true
+};
+
+/* ================= helpers ================= */
+const norm = s => String(s ?? "").trim().toUpperCase().replace(/\s+/g," ");
+const pad = n => String(n).padStart(2,"0");
+const today = () => { const d = new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); };
+const fmtD = ymd => { if(!ymd) return ""; const [y,m,d] = ymd.split("-"); return d+"/"+m+"/"+y; };
+const fmtDT = iso => { if(!iso) return ""; const d = new Date(iso); return pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear()+" "+pad(d.getHours())+":"+pad(d.getMinutes()); };
+const fmtN = v => (v === null || v === undefined || v === "") ? "" : Number(v).toLocaleString("en-US",{maximumFractionDigits:3});
+const parseNum = v => { const s = String(v ?? "").trim().replace(",","."); if(!s || !/^\d*\.?\d+$/.test(s)) return NaN; return parseFloat(s); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function safe(fn){ try { return await fn(); } catch(e){ return null; } }
+const ss = {
+  get(){ try { return sessionStorage.getItem("ncrV2User"); } catch(e){ return null; } },
+  set(v){ try { v ? sessionStorage.setItem("ncrV2User", v) : sessionStorage.removeItem("ncrV2User"); } catch(e){} }
+};
+const fmtActions = acts => (acts||[]).map(a => a.type+": "+fmtN(a.qty)+" "+a.unit+" ("+a.instr+")").join("; ");
+const actionTypes = n => [...new Set((n.actions||[]).map(a => a.type))];
+const causeOf = n => n.stageCause || UNKNOWN;
+const canEdit = me => !!me && me.role === "qc" && me.active !== false;
+const isSales = me => !!me && me.role === "sales" && me.active !== false;
+const canEditRefs = me => canEdit(me) || isSales(me);
+const isAdmin = me => !!me && me.role === "admin" && me.active !== false;
+const activeNames = list => (list||[]).filter(o => o.active !== false).map(o => o.name);
+function optionList(list, current){ const names = activeNames(list); return current && !names.includes(current) ? [...names, current] : names; }
+function userLabel(users, id){
+  if(!id) return "Unknown";
+  const u = users.find(x => x.id === id);
+  if(!u) return "Unknown ("+id+")";
+  return u.name + (u.active === false ? " (inactive)" : "");
+}
+
+/* ================= local fallback store ================= */
+function LocalDB(){
+  const KEY = "ncrV2LocalStore";
+  let store = {};
+  try { store = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(e){ store = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch(e){} };
+  const subs = new Set();
+  const notify = () => { save(); subs.forEach(f => f()); };
+  if(!Object.keys(store).some(k => k.startsWith("users/"))){
+    [["l-qc1","QC demo 1","qc1","qc"],["l-qc2","QC demo 2","qc2","qc"],["l-mg1","Management demo","quanly","mgmt"],["l-ad1","Admin demo","admin","admin"],["l-sa1","Sales demo","sales1","sales"]]
+      .forEach(([id,name,username,role]) => store["users/"+id] = {name,username,role,active:true,demo:true});
+    store["config/lists"] = DEFAULT_CONFIG; save();
+  }
+  const snapDoc = p => ({id:p.split("/").pop(), exists:p in store, data:() => store[p]});
+  function query(path, filters, order){
+    const depth = path.split("/").length + 1;
+    const q = {
+      where(f,op,v){ return query(path, [...filters,[f,v]], order); },
+      orderBy(f,d){ return query(path, filters, [f,d]); },
+      limit(){ return q; },
+      _docs(){
+        let ks = Object.keys(store).filter(k => k.startsWith(path+"/") && k.split("/").length === depth);
+        ks = ks.filter(k => filters.every(([f,v]) => store[k][f] === v));
+        let ds = ks.map(snapDoc);
+        if(order){ const [f,d] = order; ds.sort((a,b) => (a.data()[f] > b.data()[f] ? 1 : -1) * (d === "desc" ? -1 : 1)); }
+        return ds;
+      },
+      async get(){ const docs = q._docs(); return {docs, size:docs.length, empty:!docs.length}; },
+      onSnapshot(next){ const fire = () => { const docs = q._docs(); next({docs, size:docs.length, empty:!docs.length, metadata:{fromCache:false}}); }; subs.add(fire); setTimeout(fire, 0); return () => subs.delete(fire); },
+      doc(id){ return docRef(path+"/"+(id || ("l"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)))); },
+      async add(d){ const r = q.doc(); await r.set(d); return r; }
+    };
+    return q;
+  }
+  function docRef(p){
+    return {
+      id:p.split("/").pop(), path:p,
+      async get(){ return snapDoc(p); },
+      async set(d){ store[p] = JSON.parse(JSON.stringify(d)); notify(); },
+      async update(d){ if(!(p in store)) throw {code:"invalid_argument", message:"missing"}; store[p] = {...store[p], ...JSON.parse(JSON.stringify(d))}; notify(); },
+      async delete(){ delete store[p]; notify(); },
+      async acquire(){ return {acquired:true}; },
+      onSnapshot(next){ const fire = () => next(snapDoc(p)); subs.add(fire); setTimeout(fire, 0); return () => subs.delete(fire); },
+      collection(c){ return query(p+"/"+c, [], null); }
+    };
+  }
+  return {collection:path => query(path, [], null), doc:docRef};
+}
+
+/* ================= data hook ================= */
+function useData(db){
+  const [st, setSt] = useState({users:[], refs:[], ncrs:[], complaints:[], config:null, loaded:{users:false, ncrs:false, refs:false, config:false, complaints:false}, err:null});
+  useEffect(() => {
+    if(!db) return;
+    const t = setTimeout(() => setSt(s => s.loaded.ncrs ? s : {...s, err:"Can't reach the data store yet. Data will appear as soon as it connects."}), 10000);
+    const mark = k => s => ({...s, loaded:{...s.loaded, [k]:true}});
+    const onErr = what => e => setSt(s => ({...s, err:"Couldn't load "+what+" ("+(e && e.code)+")."}));
+    const u = [
+      db.collection("users").onSnapshot(sn => setSt(s => mark("users")({...s, users:sn.docs.map(d => ({id:d.id, ...d.data()}))})), onErr("users")),
+      db.collection("refs").onSnapshot(sn => setSt(s => mark("refs")({...s, refs:sn.docs.map(d => ({id:d.id, ...d.data()}))})), onErr("Production ID")),
+      db.collection("ncrs").onSnapshot(sn => { clearTimeout(t); setSt(s => mark("ncrs")({...s, err:null, ncrs:sn.docs.map(d => ({id:d.id, ...d.data()}))})); }, e => { clearTimeout(t); onErr("NCR")(e); }),
+      db.collection("complaints").onSnapshot(sn => setSt(s => mark("complaints")({...s, complaints:sn.docs.map(d => ({id:d.id, ...d.data()}))})), onErr("complaints")),
+      db.doc("config/lists").onSnapshot(sn => setSt(s => mark("config")({...s, config: sn.exists ? sn.data() : null})), onErr("lists"))
+    ];
+    return () => { clearTimeout(t); u.forEach(f => f && f()); };
+  }, [db]);
+  const config = st.config && st.config.stages ? {...DEFAULT_CONFIG, ...st.config} : DEFAULT_CONFIG;
+  return {...st, config};
+}
+
+function useHashRoute(){
+  const get = () => location.hash.slice(1) || "tong-quan";
+  const [r, setR] = useState(get());
+  useEffect(() => { const f = () => { setR(get()); window.scrollTo(0,0); }; window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); }, []);
+  return [r, h => { if(location.hash.slice(1) === h) setR(h); else location.hash = h; }];
+}
+
+/* ================= small UI pieces ================= */
+function Field({label, req, err, children, cls}){
+  return html`<label className=${"f "+(cls||"")}><span>${label}${req ? html` <span className="req">*</span>` : null}</span>${children}${err ? html`<span className="ferr">${err}</span>` : null}</label>`;
+}
+function Tag({a}){ return html`<span className=${"tag "+(ACT_CLS[a]||"")}>${a}</span>`; }
+function Modal({children, onClose, wide}){
+  useEffect(() => { const f = e => { if(e.key === "Escape") onClose && onClose(); }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, []);
+  return html`<div className="modal" onMouseDown=${e => { if(e.target.classList.contains("modal") && onClose) onClose(); }}><div className="mbox" style=${wide ? {width:"min(1000px,100%)"} : null}>${children}</div></div>`;
+}
+function Lightbox({src, onClose}){
+  useEffect(() => { const f = e => { if(e.key === "Escape") onClose(); }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, []);
+  return html`<div className="lightbox" onClick=${onClose}><img src=${src} alt="Enlarged NCR photo"/></div>`;
+}
+function useTip(){
+  const [tip, setTip] = useState(null);
+  const bind = text => ({onMouseMove:e => setTip({x:Math.min(e.clientX+14, innerWidth-280), y:e.clientY+14, text}), onMouseLeave:() => setTip(null)});
+  const node = tip ? html`<div className="tip" style=${{left:tip.x, top:tip.y}}>${tip.text}</div>` : null;
+  return [bind, node];
+}
+
+/* ================= login ================= */
+function Login({data, onLogin, env}){
+  const users = data.users.filter(u => u.active !== false);
+  const order = ["qc","sales","mgmt","admin"];
+  return html`<div className="login"><div className="card">
+    <h1>Quality Control System</h1>
+    <p className="sub" style=${{marginBottom:12}}>Demo login: choose an account to try the app.</p>
+    <div className="notice">This is a <b>simulated demo login</b>: no passwords and no secure authentication. Roles and change history are for testing only and are not tamper-proof.</div>
+    ${!data.loaded.users ? html`<p className="muted">Loading accounts…</p>` :
+      users.length === 0 ? html`<p className="muted">No active accounts.</p>` :
+      order.map(r => { const us = users.filter(u => u.role === r); if(!us.length) return null; return html`<div key=${r} style=${{marginTop:14}}>
+        <div className="small muted" style=${{fontWeight:600, marginBottom:6}}>${ROLES[r]}</div>
+        ${us.map(u => html`<button key=${u.id} className="ubtn" onClick=${() => onLogin(u.id)}><span><b>${u.name}</b> <span className="faint small">@${u.username}</span></span><span className="tag">${ROLES[u.role]}</span></button>`)}
+      </div>`; })}
+    ${env.local ? html`<p className="small muted" style=${{marginTop:16}}>Local mode: data is stored in this browser only.</p>` : null}
+  </div></div>`;
+}
+
+/* ================= overview ================= */
+function BarList({rows, tipBind, emptyText, noun}){
+  const max = Math.max(1, ...rows.map(r => r.value));
+  if(!rows.length) return html`<p className="muted small">${emptyText || "No data."}</p>`;
+  return html`<div className="bars">${rows.map(r => html`<div key=${r.label} style=${{display:"contents"}} ...${tipBind(r.label+": "+r.value+" "+(noun || "NCR"))}>
+    <div className="lb" title=${r.label}>${r.label}</div>
+    <div className="tr"><div className=${"fl"+(r.value ? "" : " zero")} style=${{width:(r.value/max*100)+"%"}}></div></div>
+    <div className="vv">${r.value}</div></div>`)}</div>`;
+}
+const PIE_COLORS = ["#2a78d6","#eb6834","#1baf7a","#eda100","#e87ba4","#008300"];
+const PIE_OTHER = "#a3abb6";
+function foldRows(rows){
+  const sorted = rows.filter(r => r.value > 0).sort((a,b) => b.value - a.value);
+  if(sorted.length <= 6) return sorted.map((r,i) => ({...r, color:PIE_COLORS[i]}));
+  const top = sorted.slice(0,5).map((r,i) => ({...r, color:PIE_COLORS[i]}));
+  const rest = sorted.slice(5);
+  return [...top, {label:"Other ("+rest.length+")", value:rest.reduce((a,r) => a+r.value, 0), color:PIE_OTHER, detail:rest.map(r => r.label+": "+fmtN(r.value)).join(", ")}];
+}
+function Pie({title, note, rows, unit, tipBind, extra}){
+  const data = foldRows(rows);
+  const total = data.reduce((a,r) => a+r.value, 0);
+  const R0 = 80, C = 90;
+  let a0 = -Math.PI/2;
+  const arcs = data.map(r => {
+    const frac = r.value/total, a1 = a0 + frac*2*Math.PI;
+    const large = frac > 0.5 ? 1 : 0;
+    const d = frac >= 0.9999 ? null : `M${C} ${C} L${C+R0*Math.cos(a0)} ${C+R0*Math.sin(a0)} A${R0} ${R0} 0 ${large} 1 ${C+R0*Math.cos(a1)} ${C+R0*Math.sin(a1)} Z`;
+    const mid = (a0+a1)/2; a0 = a1;
+    return {...r, d, frac, mid};
+  });
+  const pct = f => (f*100 >= 10 || f === 0 ? Math.round(f*100) : Math.round(f*1000)/10)+"%";
+  const val = v => fmtN(v)+(unit ? " "+unit : "");
+  return html`<section className="card pie">
+    <div className="between" style=${{marginBottom:4}}><h2 style=${{margin:0}}>${title}</h2>${extra || null}</div>
+    ${note ? html`<p className="small muted" style=${{margin:"2px 0 10px"}}>${note}</p>` : null}
+    ${!total ? html`<p className="muted small">No data.</p>` : html`<div className="piewrap">
+      <svg viewBox="0 0 180 180" width="180" height="180" role="img" aria-label=${title}>
+        ${arcs.map(a => a.d ? html`<path key=${a.label} d=${a.d} fill=${a.color} stroke="#fff" strokeWidth="2" ...${tipBind(a.label+": "+val(a.value)+" ("+pct(a.frac)+")"+(a.detail ? " · "+a.detail : ""))}/>` : html`<circle key=${a.label} cx=${C} cy=${C} r=${R0} fill=${a.color} ...${tipBind(a.label+": "+val(a.value)+" (100%)")}/>`)}
+        ${arcs.filter(a => a.frac >= 0.08).map(a => html`<text key=${"t"+a.label} x=${a.d ? C+R0*0.62*Math.cos(a.mid) : C} y=${(a.d ? C+R0*0.62*Math.sin(a.mid) : C)+4} textAnchor="middle" fontSize="11.5" fontWeight="600" fill=${a.color === "#eda100" ? "#0b0b0b" : "#fff"} style=${{pointerEvents:"none"}}>${pct(a.frac)}</text>`)}
+      </svg>
+      <table className="legend"><tbody>${arcs.map(a => html`<tr key=${a.label} ...${tipBind(a.label+": "+val(a.value)+" ("+pct(a.frac)+")"+(a.detail ? " · "+a.detail : ""))}>
+        <td><span className="sw" style=${{background:a.color}}></span></td><td className="lbl">${a.label}</td><td className="num">${val(a.value)}</td><td className="num muted">${pct(a.frac)}</td></tr>`)}
+        <tr className="tot"><td></td><td>Total</td><td className="num">${val(total)}</td><td className="num muted">100%</td></tr></tbody></table>
+    </div>`}
+  </section>`;
+}
+function StagePies({list, data, tipBind}){
+  const [basis, setBasis] = useState("found");
+  const stageOf = n => basis === "found" ? n.stageFound : causeOf(n);
+  const names = data.config.stages.filter(s => s.active !== false).map(s => s.name);
+  const base = basis === "found" ? names : [...names, UNKNOWN];
+  const all = [...base, ...[...new Set(list.map(stageOf))].filter(s => !base.includes(s))];
+  const counts = Object.fromEntries(all.map(st => [st, list.filter(n => stageOf(n) === st).length]));
+  const firstWith = all.find(st => counts[st]) || all[0];
+  const [stage, setStage] = useState(null);
+  const cur = stage && all.includes(stage) ? stage : firstWith;
+  const ns = list.filter(n => stageOf(n) === cur);
+  const units = [...new Set(ns.map(n => n.unit))].sort((a,b) => ns.filter(n => n.unit === b).length - ns.filter(n => n.unit === a).length);
+  const [unitSel, setUnitSel] = useState(null);
+  const unit = unitSel && units.includes(unitSel) ? unitSel : units[0];
+  const defRows = {}; ns.forEach(n => (n.defects||[]).forEach(d => { defRows[d] = (defRows[d]||0) + 1; }));
+  const qtyRows = {}; ns.filter(n => n.unit === unit).forEach(n => { const k = (n.defects||[]).length > 1 ? "Several: "+n.defects.join(" + ") : (n.defects||[])[0] || "?"; qtyRows[k] = (qtyRows[k]||0) + (Number(n.qty)||0); });
+  const actRows = {}; ns.forEach(n => [...new Set((n.actions||[]).map(a => a.type))].forEach(t => { actRows[t] = (actRows[t]||0) + 1; }));
+  const toRows = o => Object.entries(o).map(([label,value]) => ({label, value}));
+  return html`<section className="card">
+    <div className="between"><div><h2 style=${{marginBottom:2}}>By stage</h2><p className="small muted" style=${{margin:0}}>Pick a stage to see its defect types, defective quantity and QC Decisions.</p></div>
+      <div className="row"><span className="small muted" style=${{fontWeight:600}}>Stage basis</span>
+        <div className="chips"><button className=${"chip"+(basis === "found" ? " on" : "")} onClick=${() => { setBasis("found"); setStage(null); }}>Detection Stage</button><button className=${"chip"+(basis === "cause" ? " on" : "")} onClick=${() => { setBasis("cause"); setStage(null); }}>Originating Stage</button></div></div></div>
+    <div className="stabs">${all.map(st => html`<button key=${st} className=${"stab"+(st === cur ? " on" : "")+(counts[st] ? "" : " zero")} onClick=${() => { setStage(st); setUnitSel(null); }}>${st}<span className="cnt">${counts[st]}</span></button>`)}</div>
+    ${!ns.length ? html`<div className="empty" style=${{padding:"28px"}}>No NCRs at ${cur} in this period.</div>` : html`
+    <p className="small" style=${{margin:"0 0 12px"}}><b>${cur}</b>: ${ns.length} NCR${ns.length > 1 ? "s" : ""}.</p>
+    <div className="pies">
+      <${Pie} title="Defect Type" note="# of NCRs per defect type. An NCR with several defect types counts once under each." rows=${toRows(defRows)} unit="" tipBind=${tipBind}/>
+      <${Pie} title="Defective Quantity" note=${"Share of the defective quantity in "+unit+", by defect type. NCRs with several defect types form their own slice."} rows=${toRows(qtyRows)} unit=${unit} tipBind=${tipBind}
+        extra=${units.length > 1 ? html`<div className="chips">${units.map(u => html`<button key=${u} className=${"chip s"+(u === unit ? " on" : "")} onClick=${() => setUnitSel(u)}>${u}</button>`)}</div>` : null}/>
+      <${Pie} title="QC Decision" note="# of NCRs per QC Decision. An NCR with several actions counts once under each." rows=${toRows(actRows)} unit="" tipBind=${tipBind}/>
+    </div>`}
+  </section>`;
+}
+function Overview({data, nav}){
+  const [from, setFrom] = useState(""); const [to, setTo] = useState("");
+  const [tipBind, tipNode] = useTip();
+  const list = data.ncrs.filter(n => (!from || n.detectDate >= from) && (!to || n.detectDate <= to));
+  const count = (keys, fn) => { const m = new Map(keys.map(k => [k,0])); list.forEach(n => [...new Set(fn(n))].forEach(k => m.set(k, (m.get(k)||0)+1))); return [...m].map(([label,value]) => ({label,value})); };
+  const stageNames = data.config.stages.map(s => s.name);
+  const byDefect = count(data.config.defects.map(d => d.name), n => n.defects||[]).filter(r => r.value || data.config.defects.find(d => d.name === r.label && d.active !== false)).sort((a,b) => b.value - a.value);
+  const byFound = count(stageNames, n => [n.stageFound]).filter(r => r.value || data.config.stages.find(s => s.name === r.label && s.active !== false));
+  const byCause = count([...stageNames, UNKNOWN], n => [causeOf(n)]).filter(r => r.value || r.label === UNKNOWN || data.config.stages.find(s => s.name === r.label && s.active !== false));
+  const byAction = count(ACTIONS.map(a => a.key), n => actionTypes(n));
+  const months = {}; list.forEach(n => { const k = (n.detectDate||"").slice(0,7); if(k) months[k] = (months[k]||0)+1; });
+  const mKeys = Object.keys(months).sort();
+  let series = [];
+  if(mKeys.length){ let [y,m] = mKeys[0].split("-").map(Number); const [ye,me] = mKeys[mKeys.length-1].split("-").map(Number); while(y < ye || (y === ye && m <= me)){ const k = y+"-"+pad(m); series.push({k, v:months[k]||0}); m++; if(m > 12){ m = 1; y++; } } }
+  series = series.slice(-18);
+  const mmax = Math.max(1, ...series.map(s => s.v));
+  const units = {}; list.forEach(n => { const u = n.unit || "?"; units[u] = units[u] || {qty:0, n:0}; units[u].qty += Number(n.qty)||0; units[u].n++; });
+  const repeats = list.filter(n => n.prevNcrId);
+  return html`<div>
+    <div className="between"><div><h1>NCR Dashboard</h1><p className="sub">Descriptive statistics of recorded NCRs. <b>Date basis: detection date.</b></p></div>
+      <div className="row"><${Field} label="Detected from"><input type="date" className="i" value=${from} onChange=${e => setFrom(e.target.value)}/><//>
+      <${Field} label="To"><input type="date" className="i" value=${to} onChange=${e => setTo(e.target.value)}/><//>
+      ${from || to ? html`<button className="btn s" style=${{alignSelf:"flex-end", marginBottom:4}} onClick=${() => { setFrom(""); setTo(""); }}>Clear</button>` : null}</div></div>
+    <div className="tiles">
+      <div className="tile"><div className="l">Total NCRs</div><div className="v">${list.length}</div><div className="h">${from || to ? "in the selected range" : "all time"}</div></div>
+      <div className="tile"><div className="l">Repeated-failure NCRs</div><div className="v">${repeats.length}</div><div className="h">linked to a previous NCR</div></div>
+      <div className="tile"><div className="l">Production IDs with NCRs</div><div className="v">${new Set(list.map(n => norm(n.ref && n.ref.maSX))).size}</div><div className="h">distinct production IDs</div></div>
+      <div className="tile"><div className="l">Product lines with NCRs</div><div className="v">${new Set(list.map(n => n.ref && [n.ref.maSX,n.ref.productId,n.ref.size,n.ref.color].map(norm).join("|"))).size}</div><div className="h">Production ID + Product ID + color + size</div></div>
+    </div>
+    <div className="notice info">One NCR can have several defect types and several QC Decisions, so category counts can exceed the total number of NCRs. No defect rate is shown because there is no produced or inspected quantity to divide by.</div>
+    <div className="charts">
+      <section className="card"><h2>NCRs over time (by detection month)</h2>
+        ${series.length ? html`<div><div className="cols">${series.map(s => html`<div key=${s.k} className="c" ...${tipBind(s.k.slice(5)+"/"+s.k.slice(0,4)+": "+s.v+" NCR")}><div className="t">${s.v || ""}</div><div className="b" style=${{height:(s.v/mmax*140)+"px", background:s.v ? null : "var(--line)"}}></div></div>`)}</div>
+          <div className="colsx">${series.map(s => html`<div key=${s.k}>${s.k.slice(5)}/${s.k.slice(2,4)}</div>`)}</div></div>` : html`<p className="muted small">No data.</p>`}
+      </section>
+      <section className="card"><h2>Defective Quantity by unit</h2>
+        <p className="small muted" style=${{marginTop:-6}}>Each unit is totalled separately; pcs, sheet, rod and kg are never added together.</p>
+        ${Object.keys(units).length ? html`<table><thead><tr><th>Unit</th><th className="num">Total defective qty</th><th className="num">NCRs</th></tr></thead><tbody>
+          ${Object.entries(units).sort((a,b) => b[1].n - a[1].n).map(([u,v]) => html`<tr key=${u}><td>${u}</td><td className="num">${fmtN(v.qty)} ${u}</td><td className="num">${v.n}</td></tr>`)}</tbody></table>` : html`<p className="muted small">No data.</p>`}
+      </section>
+      <section className="card"><h2>By Defect Type</h2><${BarList} rows=${byDefect} tipBind=${tipBind}/></section>
+      <section className="card"><h2>By QC Decision</h2><${BarList} rows=${byAction} tipBind=${tipBind}/></section>
+    </div>
+    <${StagePies} list=${list} data=${data} tipBind=${tipBind}/>
+    <section className="card"><h2>Repeated failures (linked to a previous NCR)</h2>
+      ${repeats.length ? html`<div className="tablewrap" style=${{border:"none"}}><table><thead><tr><th>NCR</th><th>Detection Date</th><th>Production ID</th><th>Product ID</th><th>Color</th><th>Size</th><th>Previous NCR</th></tr></thead><tbody>
+        ${repeats.map(n => html`<tr key=${n.id} className="click" onClick=${() => nav("ncr-"+n.id)}><td className="nw"><b>${n.ncrNo}</b></td><td>${fmtD(n.detectDate)}</td><td className="nw">${n.ref.maSX}</td><td>${n.ref.productId}</td><td>${n.ref.color}</td><td>${n.ref.size}</td><td className="nw">${n.prevNcrNo || ""}</td></tr>`)}</tbody></table></div>` : html`<p className="muted small" style=${{margin:0}}>No repeated-failure NCRs.</p>`}
+    </section>
+    ${tipNode}
+  </div>`;
+}
+
+/* ================= list ================= */
+const EMPTY_FILTERS = {q:"", pFrom:"", pTo:"", dFrom:"", dTo:"", stageFound:"", stageCause:"", defect:"", action:"", creator:""};
+function NcrList({data, me, nav, env, toast, state, setState}){
+  const f = state.filters, sort = state.sort;
+  const setF = (k,v) => setState(s => ({...s, filters:{...s.filters, [k]:v}}));
+  const [csv, setCsv] = useState(null);
+  const q = norm(f.q);
+  const rows = data.ncrs.filter(n => {
+    const r = n.ref || {};
+    if(q && ![n.ncrNo, r.maSX, r.orderNo, r.productId, r.color, r.company].some(x => norm(x).includes(q))) return false;
+    if(f.pFrom && n.prodDate < f.pFrom) return false; if(f.pTo && n.prodDate > f.pTo) return false;
+    if(f.dFrom && n.detectDate < f.dFrom) return false; if(f.dTo && n.detectDate > f.dTo) return false;
+    if(f.stageFound && n.stageFound !== f.stageFound) return false;
+    if(f.stageCause && causeOf(n) !== f.stageCause) return false;
+    if(f.defect && !(n.defects||[]).includes(f.defect)) return false;
+    if(f.action && !actionTypes(n).includes(f.action)) return false;
+    if(f.creator && n.createdBy !== f.creator) return false;
+    return true;
+  });
+  const stageIdx = s => { const i = data.config.stages.findIndex(x => x.name === s); return i < 0 ? 99 : i; };
+  const keyFns = {ncrNo:n => n.ncrNo, prodDate:n => n.prodDate, detectDate:n => n.detectDate, maSX:n => norm(n.ref.maSX), orderNo:n => norm(n.ref.orderNo), productId:n => norm(n.ref.productId), size:n => norm(n.ref.size), color:n => norm(n.ref.color), stageFound:n => stageIdx(n.stageFound), qty:n => (n.unit||"")+String(Number(n.qty)).padStart(12,"0"), creator:n => userLabel(data.users, n.createdBy)};
+  const kf = keyFns[sort.key] || keyFns.ncrNo;
+  rows.sort((a,b) => { const x = kf(a), y = kf(b); return (x > y ? 1 : x < y ? -1 : 0) * (sort.dir === "asc" ? 1 : -1); });
+  const th = (k, label, cls) => html`<th className=${"sort "+(cls||"")} onClick=${() => setState(s => ({...s, sort:{key:k, dir:s.sort.key === k && s.sort.dir === "desc" ? "asc" : "desc"}}))}>${label}${sort.key === k ? (sort.dir === "asc" ? " ▲" : " ▼") : ""}</th>`;
+  const stageOpts = data.config.stages.map(s => s.name);
+  const defectOpts = [...new Set([...data.config.defects.map(d => d.name), ...data.ncrs.flatMap(n => n.defects||[])])];
+  const creators = [...new Set(data.ncrs.map(n => n.createdBy).filter(Boolean))];
+  const sel = (k, opts, ph, labelFn) => html`<select className="i" value=${f[k]} onChange=${e => setF(k, e.target.value)}><option value="">${ph}</option>${opts.map(o => html`<option key=${o} value=${o}>${labelFn ? labelFn(o) : o}</option>`)}</select>`;
+  const active = Object.keys(EMPTY_FILTERS).some(k => f[k]);
+  async function exportCsv(){
+    const cols = ["NCR no.","Production Date","Detection Date","Production ID","Order ID","Company","Product ID","Color","Size","Order Quantity","Stock","Production Quantity","Detection Stage","Originating Stage","Defect Type","Explanation for “Other”","Defect description","Defective Quantity","Unit","Cause / Notes","QC Decision","Previous NCR","Replacement Production ID","Created by","Created at","Last edited by","Last edited at"];
+    const qq = v => { const s = String(v ?? ""); return /[",\n;]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; };
+    const lines = [cols.join(",")].concat(rows.map(n => [n.ncrNo, n.prodDate, n.detectDate, n.ref.maSX, n.ref.orderNo, n.ref.company, n.ref.productId, n.ref.color, n.ref.size, n.ref.orderQty, n.ref.stockQty, n.ref.totalLossQty, n.stageFound, causeOf(n), (n.defects||[]).join(" | "), n.defectOther, n.description, n.qty, n.unit, n.cause, fmtActions(n.actions), n.prevNcrNo, n.replacementMaSX, userLabel(data.users, n.createdBy), n.createdAt, n.updatedBy ? userLabel(data.users, n.updatedBy) : "", n.updatedAt || ""].map(qq).join(",")));
+    const text = lines.join("\n"), filename = "NCR-" + today() + ".csv";
+    if(env.downloads){ try { await env.downloads.save({filename, data:"﻿"+text}); return; } catch(e){ if(/cancel|declin|denied|abort/i.test(String((e && (e.code || e.message)) || ""))) return; } }
+    setCsv(text);
+  }
+  return html`<div>
+    <div className="between"><div><h1>NCR list</h1><p className="sub">Click a row to see details, QC Decisions and change history.</p></div>
+      <div className="row">${canEdit(me) ? html`<button className="btn p" onClick=${() => nav("tao-ncr")}>+ Create NCR</button>` : null}<button className="btn" onClick=${exportCsv}>Export CSV (${rows.length})</button></div></div>
+    <div className="card" style=${{padding:16}}>
+      <div className="row" style=${{marginBottom:12}}>
+        <input className="i" style=${{maxWidth:380}} placeholder="Search NCR no., Production ID, order ID, Product ID, color, company" value=${f.q} onInput=${e => setF("q", e.target.value)}/>
+        <span className="muted small" style=${{marginLeft:"auto"}}>${rows.length} / ${data.ncrs.length} NCR</span>
+        ${active ? html`<button className="btn s" onClick=${() => setState(s => ({...s, filters:{...EMPTY_FILTERS}}))}>Clear filters</button>` : null}
+      </div>
+      <div className="filters">
+        <${Field} label="Produced from"><input type="date" className="i" value=${f.pFrom} onChange=${e => setF("pFrom", e.target.value)}/><//>
+        <${Field} label="Produced to"><input type="date" className="i" value=${f.pTo} onChange=${e => setF("pTo", e.target.value)}/><//>
+        <${Field} label="Detected from"><input type="date" className="i" value=${f.dFrom} onChange=${e => setF("dFrom", e.target.value)}/><//>
+        <${Field} label="Detected to"><input type="date" className="i" value=${f.dTo} onChange=${e => setF("dTo", e.target.value)}/><//>
+        <${Field} label="Detection Stage">${sel("stageFound", stageOpts, "All")}<//>
+        <${Field} label="Originating Stage">${sel("stageCause", [...stageOpts, UNKNOWN], "All")}<//>
+        <${Field} label="Defect Type">${sel("defect", defectOpts, "All")}<//>
+        <${Field} label="QC Decision">${sel("action", ACTIONS.map(a => a.key), "All")}<//>
+        <${Field} label="Created by">${sel("creator", creators, "All", id => userLabel(data.users, id))}<//>
+      </div>
+    </div>
+    <div className="tablewrap">
+      ${!data.loaded.ncrs ? html`<div className="empty">Loading NCRs…</div>` : rows.length === 0 ? html`<div className="empty">${data.ncrs.length ? "No NCR matches these filters." : "No NCRs yet."}</div>` : html`
+      <table className="lst"><thead><tr>${th("ncrNo","NCR no.")}${th("prodDate","Prod. Date")}${th("detectDate","Detection Date")}${th("maSX","Production ID")}${th("orderNo","Order ID")}${th("productId","Product ID")}${th("color","Color")}${th("size","Size")}${th("stageFound","Detection Stage")}<th>Defect Type</th>${th("qty","Defective Quantity","num")}<th>QC Decision</th>${th("creator","Created by")}</tr></thead>
+      <tbody>${rows.map(n => html`<tr key=${n.id} className="click" onClick=${() => nav("ncr-"+n.id)}>
+        <td className="nw"><b>${n.ncrNo}</b>${n.prevNcrId ? html`<div className="faint small">repeat</div>` : null}</td>
+        <td className="nw">${fmtD(n.prodDate)}</td><td className="nw">${fmtD(n.detectDate)}</td>
+        <td className="nw">${n.ref.maSX}</td><td className="nw">${n.ref.orderNo || ""}</td><td className="nw">${n.ref.productId}</td><td>${n.ref.color}</td><td className="nw">${n.ref.size}</td>
+        <td className="nw">${n.stageFound}</td><td style=${{minWidth:110}}>${(n.defects||[]).join(", ")}</td>
+        <td className="num">${fmtN(n.qty)} ${n.unit}</td><td>${actionTypes(n).map(a => html`<${Tag} key=${a} a=${a}/>`)}</td>
+        <td style=${{minWidth:110}}>${userLabel(data.users, n.createdBy)}</td></tr>`)}</tbody></table>`}
+    </div>
+    ${csv !== null ? html`<${Modal} onClose=${() => setCsv(null)}><h2>CSV (${rows.length} NCR)</h2><p className="muted small">Downloads aren't available here. Copy the text and paste it into Excel or a .csv file.</p>
+      <textarea className="i" rows="12" readOnly style=${{fontFamily:"ui-monospace,monospace", fontSize:12}} value=${csv}></textarea>
+      <div className="row" style=${{justifyContent:"flex-end", marginTop:12}}><button className="btn" onClick=${() => setCsv(null)}>Close</button><button className="btn p" onClick=${async () => { try { await navigator.clipboard.writeText(csv); toast("Copied"); } catch(e){ toast("Select the text and press Ctrl+C"); } }}>Copy</button></div><//>` : null}
+  </div>`;
+}
+
+/* ================= NCR form ================= */
+function blankAction(unit){ return {type:"", qty:"", unit:unit||"", instr:""}; }
+const REF_KEYS = ["orderNo","productId","color","size","orderQty","stockQty","totalLossQty","company"];
+function blankP(){ return {orderNo:"", productId:"", color:"", size:"", orderQty:"", stockQty:"", totalLossQty:"", company:""}; }
+function pFromRef(r){ const o = blankP(); REF_KEYS.forEach(k => { if(r[k] !== undefined && r[k] !== null) o[k] = String(r[k]); }); return o; }
+function emptyForm(){ return {maSX:"", p:blankP(), prodDate:"", detectDate:today(), stageFound:"", stageCause:"", defects:[], defectOther:"", description:"", qty:"", unit:"", cause:"", actions:[blankAction("")], prevNcrId:"", replacementMaSX:"", photos:[]}; }
+function formFromNcr(n){
+  return {maSX:n.ref.maSX, p:pFromRef(n.ref), prodDate:n.prodDate||"", detectDate:n.detectDate||"",
+    stageFound:n.stageFound||"", stageCause:n.stageCause||"", defects:[...(n.defects||[])], defectOther:n.defectOther||"", description:n.description||"",
+    qty:String(n.qty ?? ""), unit:n.unit||"", cause:n.cause||"", actions:(n.actions||[]).map(a => ({...a, qty:String(a.qty)})),
+    prevNcrId:n.prevNcrId||"", replacementMaSX:n.replacementMaSX||"", photos:[]};
+}
+function linesFor(refs, maSX){ return refs.filter(r => norm(r.maSX) === norm(maSX)).sort((a,b) => (norm(a.orderNo)+norm(a.productId)+norm(a.color)+norm(a.size)) > (norm(b.orderNo)+norm(b.productId)+norm(b.color)+norm(b.size)) ? 1 : -1); }
+function sameLine(a, b){ return ["maSX","orderNo","productId","color","size"].every(k => norm(a[k]) === norm(b[k])); }
+const optNum = v => String(v ?? "").trim() === "" ? null : parseNum(v);
+function buildRef(f){
+  const p = f.p;
+  return {maSX:f.maSX.trim(), orderNo:p.orderNo.trim(), productId:p.productId.trim(), color:p.color.trim(), size:p.size.trim(),
+    orderQty:optNum(p.orderQty), stockQty:optNum(p.stockQty), totalLossQty:optNum(p.totalLossQty), company:p.company.trim()};
+}
+const qtyTxt = v => (v === null || v === undefined || v === "") ? "" : fmtN(v);
+function validate(f, ctx){
+  const e = {};
+  if(!f.maSX.trim()) e.maSX = "Enter the Production ID.";
+  if(!f.p.productId.trim()) e.productId = "Enter the Product ID.";
+  if(!f.p.color.trim()) e.color = "Enter the color.";
+  if(!f.p.size.trim()) e.size = "Enter the size.";
+  [["orderQty","Order Quantity"],["stockQty","Stock"],["totalLossQty","Production Quantity"]].forEach(([k,l]) => { const v = optNum(f.p[k]); if(v !== null && !(v >= 0)) e[k] = l+" must be a number (0 or more)."; });
+  if(!f.prodDate) e.prodDate = "Select the production date.";
+  if(!f.detectDate) e.detectDate = "Select the detection date.";
+  if(f.prodDate && f.detectDate && f.detectDate < f.prodDate) e.detectDate = "Detection Date can't be before the production date.";
+  if(!f.stageFound) e.stageFound = "Select the stage where it was detected.";
+  if(!f.defects.length) e.defects = "Select at least one defect type.";
+  if(f.defects.includes(OTHER) && !f.defectOther.trim()) e.defectOther = "Defect Type \"Other\" needs an explanation.";
+  if(!f.description.trim()) e.description = "Enter a defect description.";
+  const q = parseNum(f.qty);
+  if(!(q > 0)) e.qty = "Defective Quantity must be a positive number.";
+  if(!f.unit) e.unit = "Select a unit.";
+  if(!f.actions.length) e.actions = "At least one QC Decision is required.";
+  f.actions.forEach((a,i) => {
+    const m = [];
+    if(!a.type) m.push("select an action");
+    if(!(parseNum(a.qty) > 0)) m.push("action quantity must be a positive number");
+    if(!a.unit) m.push("select a unit");
+    if(!a.instr.trim()) m.push("enter instructions");
+    if(m.length) e["a"+i] = "Decision "+(i+1)+": "+m.join(", ")+".";
+  });
+  if(ctx.selfId && f.prevNcrId === ctx.selfId) e.prevNcrId = "An NCR can't be linked to itself.";
+  return e;
+}
+async function readImage(file){
+  const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  const s = Math.min(1, 1100 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas"); c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  let q = 0.78, d = c.toDataURL("image/jpeg", q);
+  while(d.length > 200000 && q > 0.3){ q -= 0.1; d = c.toDataURL("image/jpeg", q); }
+  return d;
+}
+function auditView(n){
+  return {"Production ID":n.ref.maSX, "Order ID":n.ref.orderNo||"", "Product ID":n.ref.productId, "Color":n.ref.color, "Size":n.ref.size,
+    "Order Quantity":qtyTxt(n.ref.orderQty), "Stock":qtyTxt(n.ref.stockQty), "Production Quantity":qtyTxt(n.ref.totalLossQty), "Company":n.ref.company||"", "Production Date":fmtD(n.prodDate), "Detection Date":fmtD(n.detectDate),
+    "Detection Stage":n.stageFound, "Originating Stage":n.stageCause||"", "Defect Type":(n.defects||[]).join(", "), "Explanation for “Other”":n.defectOther||"", "Defect description":n.description,
+    "Defective Quantity":fmtN(n.qty), "Unit":n.unit, "Cause / Notes":n.cause||"", "QC Decision":fmtActions(n.actions), "Previous NCR":n.prevNcrNo||"", "Replacement Production ID":n.replacementMaSX||""};
+}
+async function nextNcrNo(db){
+  const ref = db.doc("counters/ncr"); const d0 = new Date(); const ym = String(d0.getFullYear()).slice(2)+pad(d0.getMonth()+1);
+  for(let i = 0; i < 10; i++){
+    const r = await ref.acquire({holder:"tab-"+Math.random().toString(36).slice(2,9), ttlMs:8000});
+    if(r && r.acquired){
+      const s = await ref.get(); const d = s.exists ? s.data() : {};
+      const n = (d.ym === ym ? (Number(d.n)||0) : 0) + 1;
+      await ref.set({ym, n});
+      return "NCR-"+ym+"-"+String(n).padStart(3,"0");
+    }
+    await sleep(300 + Math.random()*500);
+  }
+  throw new Error("Could not reserve an NCR number, please try again.");
+}
+function writeErr(e){
+  const c = e && e.code;
+  if(c === "invalid_argument") return "Couldn't save: your claude.ai access to this artifact is view-only. Ask the owner to share it with you as Contributor or Editor.";
+  if(c === "quota_exceeded") return "The data store is full.";
+  return "Couldn't save: "+((e && e.message) || "unknown error")+". Please try again.";
+}
+
+function NcrForm({mode, ncr, prefill, fromCc, data, me, db, nav, toast}){
+  const [f, setF] = useState(() => mode === "edit" ? formFromNcr(ncr) : prefill ? prefill : emptyForm());
+  const [errs, setErrs] = useState({}); const [showErr, setShowErr] = useState(false);
+  const [review, setReview] = useState(false); const [saving, setSaving] = useState(false); const [saveErr, setSaveErr] = useState("");
+  const [light, setLight] = useState(null); const [photoBusy, setPhotoBusy] = useState(false);
+  const origPhotos = useRef([]);
+  useEffect(() => {
+    if(mode !== "edit") return;
+    let alive = true;
+    db.collection("photos").where("ncrId","==",ncr.id).get().then(sn => {
+      if(!alive) return;
+      const ps = sn.docs.map(d => ({id:d.id, ...d.data()})).filter(p => !p.removed && (ncr.photoIds||[]).includes(p.id)).map(p => ({id:p.id, dataUrl:p.dataUrl, name:p.name}));
+      origPhotos.current = ps; setF(s => ({...s, photos:ps}));
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  const set = (k, v) => setF(s => ({...s, [k]:v}));
+  const lines = f.maSX.trim() ? linesFor(data.refs, f.maSX) : [];
+  const maList = [...new Set(data.refs.map(r => r.maSX))].sort();
+  const setP = (k, v) => setF(s => ({...s, p:{...s.p, [k]:v}}));
+  const units = optionList(data.config.units, f.unit);
+  const stages = optionList(data.config.stages, f.stageFound);
+  const causeStages = optionList(data.config.stages, f.stageCause === UNKNOWN ? "" : f.stageCause);
+  const defectOpts = [...new Set([...activeNames(data.config.defects), ...f.defects])];
+  const others = data.ncrs.filter(n => !ncr || n.id !== ncr.id).sort((a,b) => a.ncrNo < b.ncrNo ? 1 : -1);
+  const ctx = {selfId: ncr && ncr.id};
+  const liveErrs = showErr ? validate(f, ctx) : {};
+  const E = k => liveErrs[k];
+  const bad = k => E(k) ? " bad" : "";
+  function toggleDefect(d){ set("defects", f.defects.includes(d) ? f.defects.filter(x => x !== d) : [...f.defects, d]); }
+  function setAction(i, k, v){ setF(s => ({...s, actions:s.actions.map((a,j) => j === i ? {...a, [k]:v} : a)})); }
+  async function addPhotos(files){
+    const room = MAX_PHOTOS - f.photos.length; if(room <= 0){ toast("Up to "+MAX_PHOTOS+" photos per NCR."); return; }
+    setPhotoBusy(true);
+    const out = [];
+    for(const file of [...files].slice(0, room)){ if(!file.type.startsWith("image/")) continue; try { out.push({dataUrl:await readImage(file), name:file.name, isNew:true}); } catch(e){ toast("Couldn't read image "+file.name); } }
+    setF(s => ({...s, photos:[...s.photos, ...out]})); setPhotoBusy(false);
+  }
+  function openReview(){
+    setShowErr(true); const e = validate(f, ctx); setErrs(e);
+    if(Object.keys(e).length){ window.scrollTo({top:0, behavior:"smooth"}); return; }
+    setSaveErr(""); setReview(true);
+  }
+  async function save(){
+    if(!canEdit(me)){ setSaveErr("Your account can't create or edit NCRs."); return; }
+    setSaving(true); setSaveErr("");
+    try {
+      const now = new Date().toISOString();
+      const ref = buildRef(f);
+      const ex = data.refs.find(r => sameLine(r, ref));
+      if(ex){
+        ref.refId = ex.id;
+        if(["orderQty","stockQty","totalLossQty","company"].some(k => String(ex[k] ?? "") !== String(ref[k] ?? ""))){
+          const {refId, ...vals} = ref;
+          try { await db.doc("refs/"+ex.id).update({...vals, updatedAt:now, updatedBy:me.id}); } catch(e){}
+        }
+      } else {
+        const {refId, ...vals} = ref;
+        const r = await db.collection("refs").add({...vals, createdAt:now, createdBy:me.id}); ref.refId = r.id;
+      }
+      const prev = f.prevNcrId ? data.ncrs.find(n => n.id === f.prevNcrId) : null;
+      const body = {ref, prodDate:f.prodDate, detectDate:f.detectDate, stageFound:f.stageFound, stageCause:f.stageCause || UNKNOWN,
+        defects:[...f.defects], defectOther:f.defects.includes(OTHER) ? f.defectOther.trim() : "", description:f.description.trim(),
+        qty:parseNum(f.qty), unit:f.unit, cause:f.cause.trim(),
+        actions:f.actions.map(a => ({type:a.type, qty:parseNum(a.qty), unit:a.unit, instr:a.instr.trim()})),
+        prevNcrId:prev ? prev.id : "", prevNcrNo:prev ? prev.ncrNo : "", replacementMaSX:f.replacementMaSX.trim()};
+      if(mode === "edit"){
+        const nref = db.doc("ncrs/"+ncr.id);
+        const added = f.photos.filter(p => p.isNew), removed = origPhotos.current.filter(p => !f.photos.some(x => x.id === p.id));
+        const addedIds = [];
+        for(const p of added){ const r = await db.collection("photos").add({ncrId:ncr.id, dataUrl:p.dataUrl, name:p.name, addedAt:now, addedBy:me.id}); addedIds.push(r.id); }
+        for(const p of removed){ await db.doc("photos/"+p.id).update({removed:true, removedAt:now, removedBy:me.id}); }
+        const keptIds = f.photos.filter(p => !p.isNew).map(p => p.id);
+        const before = auditView(ncr), after = auditView({...ncr, ...body});
+        const changes = Object.keys(after).filter(k => String(before[k] ?? "") !== String(after[k] ?? "")).map(k => ({field:k, from:before[k] ?? "", to:after[k] ?? ""}));
+        added.forEach(p => changes.push({field:"Photos", from:"", to:"Added photo: "+p.name}));
+        removed.forEach(p => changes.push({field:"Photos", from:p.name, to:"Photo removed"}));
+        if(!changes.length){ toast("No changes to save."); nav("ncr-"+ncr.id); return; }
+        await nref.update({...body, photoIds:[...keptIds, ...addedIds], updatedAt:now, updatedBy:me.id});
+        await db.collection("audit").add({ncrId:ncr.id, ncrNo:ncr.ncrNo, at:now, by:me.id, type:"edit", changes});
+        toast("Saved changes to "+ncr.ncrNo); nav("ncr-"+ncr.id);
+      } else {
+        const ncrNo = await nextNcrNo(db);
+        const nref = db.collection("ncrs").doc();
+        const photoIds = [];
+        for(const p of f.photos){ const r = await db.collection("photos").add({ncrId:nref.id, dataUrl:p.dataUrl, name:p.name, addedAt:now, addedBy:me.id}); photoIds.push(r.id); }
+        await nref.set({...body, ncrNo, photoIds, createdAt:now, createdBy:me.id, updatedAt:"", updatedBy:""});
+        await db.collection("audit").add({ncrId:nref.id, ncrNo, at:now, by:me.id, type:"create", changes:[]});
+        if(fromCc){
+          try { const cref = db.doc("complaints/"+fromCc.id); const fresh = await cref.get(); const ids = (fresh.exists ? fresh.data().ncrIds : fromCc.ncrIds) || [];
+            await cref.update({ncrIds:[...ids.filter(x => x !== nref.id), nref.id]});
+            await db.collection("ccaudit").add({ccId:fromCc.id, ccNo:fromCc.ccNo, at:now, by:me.id, type:"link", changes:[{field:"Linked NCRs", from:"", to:"Created and linked "+ncrNo}]});
+            toast("Saved "+ncrNo+" and linked it to "+fromCc.ccNo);
+          } catch(e){ toast("Saved "+ncrNo+", but linking to "+fromCc.ccNo+" failed. Link it from the complaint."); }
+        } else toast("Saved "+ncrNo);
+        nav("ncr-"+nref.id);
+      }
+    } catch(e){ setSaveErr(writeErr(e)); setSaving(false); }
+  }
+  if(!canEdit(me)) return html`<div className="notice">Only QC accounts can create or edit NCRs.</div>`;
+  const allErrs = Object.values(liveErrs);
+  const r = buildRef(f);
+  const title = mode === "edit" ? "Edit "+ncr.ncrNo : prefill && prefill.prevNcrId ? "Create related NCR" : "Create NCR";
+  return html`<div>
+    <div className="between"><div><h1>${title}</h1><p className="sub">${mode === "edit" ? "Every change is recorded in the history under your name." : "One NCR per Production ID, Product ID, color, size and defect incident."}</p></div>
+      <button className="btn" onClick=${() => history.length > 1 ? history.back() : nav("danh-sach")}>Cancel</button></div>
+    ${showErr && allErrs.length ? html`<div className="errbox"><b>Can't save yet. Please check:</b><ul>${allErrs.map((m,i) => html`<li key=${i}>${m}</li>`)}</ul></div>` : null}
+    ${fromCc && mode !== "edit" ? html`<div className="notice info">Creating an NCR for customer complaint <b>${fromCc.ccNo}</b> (${fromCc.customer}). Production details, description${(prefill.photos||[]).length ? ", photos" : ""} and matching defect types are prefilled from the complaint: review them and complete the required fields.
+      ${custQtyTxt(fromCc) ? html`<br/>The customer reported <b>${custQtyTxt(fromCc)}</b> affected. That figure is not confirmed: enter the defective quantity QC actually confirms for this production line.` : null}</div>` : null}
+    ${prefill && prefill.prevNcrNo && mode !== "edit" ? html`<div className="notice info">This new NCR is linked to <b>${prefill.prevNcrNo}</b>. Production details are prefilled; record the quantities, defects and decisions for this new incident.</div>` : null}
+
+    <section className="card"><h2><span className="n">A</span>Production details</h2>
+      <p className="small muted" style=${{marginTop:-6}}>Enter the details from the production order. They are saved with the Production ID so they can be reused on the next NCR.</p>
+      <div className="grid g4">
+        <${Field} label="Production ID" req err=${E("maSX")}><input className=${"i"+bad("maSX")} list="maSXList" placeholder="e.g. FSVO-260609-22" value=${f.maSX} onInput=${e => set("maSX", e.target.value)}/>
+          <datalist id="maSXList">${maList.map(m => html`<option key=${m} value=${m}/>`)}</datalist><//>
+        <${Field} label="Order ID"><input className="i" placeholder="e.g. SR-2026-05-22" value=${f.p.orderNo} onInput=${e => setP("orderNo", e.target.value)}/><//>
+        <${Field} label="Company"><input className="i" placeholder="Customer" value=${f.p.company} onInput=${e => setP("company", e.target.value)}/><//>
+        <${Field} label="Production Date" req err=${E("prodDate")}><input type="date" className=${"i"+bad("prodDate")} value=${f.prodDate} onChange=${e => set("prodDate", e.target.value)}/><//>
+      </div>
+      ${lines.length ? html`<div style=${{marginTop:14}}>
+        <div className="small" style=${{fontWeight:600, color:"var(--muted)", marginBottom:8}}>Saved for this Production ID: click to fill in the details below</div>
+        <div className="lines">${lines.map(l => { const on = sameLine(l, buildRef(f)); return html`<button type="button" key=${l.id} className=${"line"+(on ? " on" : "")} onClick=${() => setF(s => ({...s, p:pFromRef(l)}))}><b>${l.productId} · ${l.color} · ${l.size}</b><span>${[l.orderNo, l.company, l.orderQty !== null && l.orderQty !== undefined ? "Order qty "+fmtN(l.orderQty) : ""].filter(Boolean).join(" · ") || "No order details"}</span></button>`; })}</div>
+      </div>` : null}
+      <div className="grid g4" style=${{marginTop:14}}>
+        <${Field} label="Product ID" req err=${E("productId")}><input className=${"i"+bad("productId")} placeholder="e.g. FSV029" value=${f.p.productId} onInput=${e => setP("productId", e.target.value)}/><//>
+        <${Field} label="Color" req err=${E("color")}><input className=${"i"+bad("color")} placeholder="e.g. PLAIN" value=${f.p.color} onInput=${e => setP("color", e.target.value)}/><//>
+        <${Field} label="Size" req err=${E("size")}><input className=${"i"+bad("size")} placeholder="e.g. 16L" value=${f.p.size} onInput=${e => setP("size", e.target.value)}/><//>
+        <div></div>
+        <${Field} label="Order Quantity" err=${E("orderQty")}><input className=${"i"+bad("orderQty")} inputMode="decimal" placeholder="e.g. 500" value=${f.p.orderQty} onInput=${e => setP("orderQty", e.target.value)}/><//>
+        <${Field} label="Stock" err=${E("stockQty")}><input className=${"i"+bad("stockQty")} inputMode="decimal" placeholder="e.g. 0" value=${f.p.stockQty} onInput=${e => setP("stockQty", e.target.value)}/><//>
+        <${Field} label="Production Quantity" err=${E("totalLossQty")}><input className=${"i"+bad("totalLossQty")} inputMode="decimal" placeholder="e.g. 500" value=${f.p.totalLossQty} onInput=${e => setP("totalLossQty", e.target.value)}/><//>
+      </div>
+    </section>
+
+    <section className="card"><h2><span className="n">B</span>Detection</h2>
+      <div className="grid g3">
+        <${Field} label="Detection Date" req err=${E("detectDate")}><input type="date" className=${"i"+bad("detectDate")} value=${f.detectDate} onChange=${e => set("detectDate", e.target.value)}/><//>
+        <${Field} label="Detection Stage" req err=${E("stageFound")}><select className=${"i"+bad("stageFound")} value=${f.stageFound} onChange=${e => set("stageFound", e.target.value)}><option value="">Select…</option>${stages.map(s => html`<option key=${s} value=${s}>${s}</option>`)}</select><//>
+        <${Field} label="Originating Stage (optional)"><select className="i" value=${f.stageCause} onChange=${e => set("stageCause", e.target.value)}><option value="">${UNKNOWN}</option>${causeStages.map(s => html`<option key=${s} value=${s}>${s}</option>`)}</select><//>
+      </div>
+      <p className="small muted" style=${{margin:"8px 0 0"}}>The stage where a defect is found is not necessarily the stage that caused it. If unclear, leave "${UNKNOWN}".</p>
+    </section>
+
+    <section className="card"><h2><span className="n">C</span>Non-conformance</h2>
+      <div className="grid g4">
+        <div className="full"><${Field} label="Defect Type (select one or more)" req err=${E("defects")}><div className="chips">${defectOpts.map(d => html`<button type="button" key=${d} className=${"chip"+(f.defects.includes(d) ? " on" : "")} onClick=${() => toggleDefect(d)}>${f.defects.includes(d) ? "✓ " : ""}${d}</button>`)}</div><//></div>
+        ${f.defects.includes(OTHER) ? html`<div className="full"><${Field} label="Explanation for “Other”" req err=${E("defectOther")}><input className=${"i"+bad("defectOther")} value=${f.defectOther} onInput=${e => set("defectOther", e.target.value)}/><//></div>` : null}
+        <div className="full"><${Field} label="Defect description" req err=${E("description")}><textarea className=${"i"+bad("description")} rows="3" placeholder="What is wrong, where, how severe" value=${f.description} onInput=${e => set("description", e.target.value)}></textarea><//></div>
+        <${Field} label="Defective Quantity" req err=${E("qty")}><input className=${"i"+bad("qty")} inputMode="decimal" placeholder="e.g. 200" value=${f.qty} onInput=${e => set("qty", e.target.value)}/><//>
+        <${Field} label="Unit" req err=${E("unit")}><select className=${"i"+bad("unit")} value=${f.unit} onChange=${e => { const u = e.target.value; setF(s => ({...s, unit:u, actions:s.actions.map(a => a.unit ? a : {...a, unit:u})})); }}><option value="">Select…</option>${units.map(u => html`<option key=${u} value=${u}>${u}</option>`)}</select><//>
+        <div className="full small muted" style=${{marginTop:-6}}>The actual defective quantity for this incident and production date. Not the order quantity. Record it once, even with several defect types.${data.config.unitsProvisional ? " The unit list is provisional." : ""}</div>
+        <div className="full"><${Field} label="Photos (optional, up to ${MAX_PHOTOS})">
+          <div className="thumbs">${f.photos.map((p,i) => html`<div key=${p.id || "n"+i} className="thumb" onClick=${() => setLight(p.dataUrl)}><img src=${p.dataUrl} alt=${p.name}/><button type="button" title="Remove photo" onClick=${e => { e.stopPropagation(); setF(s => ({...s, photos:s.photos.filter((_,j) => j !== i)})); }}>Remove</button></div>`)}
+            ${f.photos.length < MAX_PHOTOS ? html`<label className="upload">${photoBusy ? "Processing…" : "+ Add photos"}<input type="file" accept="image/*" multiple style=${{display:"none"}} onChange=${e => { addPhotos(e.target.files); e.target.value = ""; }}/></label>` : null}</div><//></div>
+        <div className="full"><${Field} label="Cause / Notes (optional)"><textarea className="i" rows="2" value=${f.cause} onInput=${e => set("cause", e.target.value)}></textarea><//></div>
+      </div>
+    </section>
+
+    <section className="card"><h2><span className="n">D</span>QC Decision</h2>
+      <p className="small muted" style=${{marginTop:-6}}>Decisions are instructions to Production, not confirmation that the work was done. Rows can overlap or follow each other: action quantities don't need to add up to the defective quantity.</p>
+      ${f.actions.map((a,i) => html`<div key=${i} className="arow">
+        <${Field} label="Action" req><select className=${"i"+(E("a"+i) && !a.type ? " bad" : "")} value=${a.type} onChange=${e => setAction(i,"type",e.target.value)}><option value="">Select…</option>${ACTIONS.map(x => html`<option key=${x.key} value=${x.key}>${x.key}</option>`)}</select>${a.type ? html`<span className="small faint" style=${{fontWeight:400}}>${ACTIONS.find(x => x.key === a.type).desc}</span>` : null}<//>
+        <${Field} label="Action qty" req><input className=${"i"+(E("a"+i) && !(parseNum(a.qty) > 0) ? " bad" : "")} inputMode="decimal" value=${a.qty} onInput=${e => setAction(i,"qty",e.target.value)}/><//>
+        <${Field} label="Unit" req><select className=${"i"+(E("a"+i) && !a.unit ? " bad" : "")} value=${a.unit} onChange=${e => setAction(i,"unit",e.target.value)}><option value="">Select…</option>${optionList(data.config.units, a.unit).map(u => html`<option key=${u} value=${u}>${u}</option>`)}</select><//>
+        <${Field} label="Action Instructions" req><textarea className=${"i"+(E("a"+i) && !a.instr.trim() ? " bad" : "")} rows="2" value=${a.instr} onInput=${e => setAction(i,"instr",e.target.value)}></textarea><//>
+        <div style=${{paddingTop:22}}><button type="button" className="xbtn" title="Remove row" disabled=${f.actions.length === 1} onClick=${() => setF(s => ({...s, actions:s.actions.filter((_,j) => j !== i)}))}>×</button></div>
+        ${E("a"+i) ? html`<div className="ferr full" style=${{gridColumn:"1/-1"}}>${E("a"+i)}</div>` : null}
+      </div>`)}
+      ${E("actions") ? html`<div className="ferr">${E("actions")}</div>` : null}
+      <button type="button" className="btn s" style=${{marginTop:8}} onClick=${() => setF(s => ({...s, actions:[...s.actions, blankAction(s.unit)]}))}>+ Add decision</button>
+    </section>
+
+    <section className="card"><h2><span className="n">E</span>Related references (optional)</h2>
+      <div className="grid g2">
+        <${Field} label="Previous NCR (corrected or replacement goods failed again)" err=${E("prevNcrId")}><${NcrPicker} options=${others} value=${f.prevNcrId} onChange=${v => set("prevNcrId", v)}/><//>
+        <${Field} label="Replacement Production ID"><input className="i" list="maSXList" placeholder="If the whole batch is remade under a new Production ID" value=${f.replacementMaSX} onInput=${e => set("replacementMaSX", e.target.value)}/><//>
+      </div>
+      <p className="small muted" style=${{margin:"8px 0 0"}}>A remake during production normally keeps the same Production ID. A whole-batch remake after customer rejection uses a new Production ID: keep the original Production ID on this NCR and record the replacement here (it can be added later).</p>
+    </section>
+
+    <div className="row" style=${{justifyContent:"flex-end", marginBottom:40}}>
+      <button className="btn" onClick=${() => history.length > 1 ? history.back() : nav("danh-sach")}>Cancel</button>
+      <button className="btn p" onClick=${openReview}>Review and save</button>
+    </div>
+
+    ${review && r ? html`<${Modal} onClose=${() => !saving && setReview(false)} wide>
+      <h1 style=${{marginBottom:12}}>Review before saving</h1>
+      <dl className="kv">
+        <div><dt>Production ID</dt><dd>${r.maSX}</dd></div><div><dt>Order ID</dt><dd>${r.orderNo || "None"}</dd></div><div><dt>Company</dt><dd>${r.company || "None"}</dd></div><div><dt>Product ID</dt><dd>${r.productId}</dd></div>
+        <div><dt>Color</dt><dd>${r.color}</dd></div><div><dt>Size</dt><dd>${r.size}</dd></div><div><dt>Order qty / Stock / Production qty</dt><dd>${[r.orderQty, r.stockQty, r.totalLossQty].map(v => v === null ? "–" : fmtN(v)).join(" / ")}</dd></div><div></div>
+        <div><dt>Production Date</dt><dd>${fmtD(f.prodDate)}</dd></div><div><dt>Detection Date</dt><dd>${fmtD(f.detectDate)}</dd></div><div><dt>Detection Stage</dt><dd>${f.stageFound}</dd></div><div><dt>Originating Stage</dt><dd>${f.stageCause || UNKNOWN}</dd></div>
+        <div className="wide"><dt>Defect Type</dt><dd>${f.defects.join(", ")}${f.defects.includes(OTHER) ? " ("+f.defectOther+")" : ""}</dd></div>
+        <div className="wide"><dt>Defect description</dt><dd style=${{whiteSpace:"pre-wrap"}}>${f.description}</dd></div>
+        <div><dt>Defective Quantity</dt><dd><b>${fmtN(parseNum(f.qty))} ${f.unit}</b></dd></div><div><dt>Photos</dt><dd>${f.photos.length}</dd></div>
+        <div><dt>Previous NCR</dt><dd>${f.prevNcrId ? (data.ncrs.find(n => n.id === f.prevNcrId) || {}).ncrNo : "None"}</dd></div><div><dt>Replacement Production ID</dt><dd>${f.replacementMaSX || "None"}</dd></div>
+        ${f.cause.trim() ? html`<div className="wide"><dt>Cause / Notes</dt><dd>${f.cause}</dd></div>` : null}
+      </dl>
+      <h2 style=${{marginTop:18}}>QC Decisions (${f.actions.length})</h2>
+      <table><thead><tr><th>Action</th><th className="num">Quantity</th><th>Action Instructions</th></tr></thead><tbody>${f.actions.map((a,i) => html`<tr key=${i}><td><${Tag} a=${a.type}/></td><td className="num">${fmtN(parseNum(a.qty))} ${a.unit}</td><td>${a.instr}</td></tr>`)}</tbody></table>
+      ${saveErr ? html`<div className="errbox" style=${{marginTop:12}}>${saveErr}</div>` : null}
+      <div className="row" style=${{justifyContent:"flex-end", marginTop:16}}><button className="btn" disabled=${saving} onClick=${() => setReview(false)}>Back to editing</button><button className="btn p" disabled=${saving} onClick=${save}>${saving ? "Saving…" : "Confirm and save"}</button></div>
+    <//>` : null}
+    ${light ? html`<${Lightbox} src=${light} onClose=${() => setLight(null)}/>` : null}
+  </div>`;
+}
+
+function NcrPicker({options, value, onChange}){
+  const [q, setQ] = useState(""); const [open, setOpen] = useState(false);
+  const sel = options.find(n => n.id === value);
+  const lbl = n => n.ncrNo+" · "+n.ref.maSX+" · "+n.ref.productId+" "+n.ref.color+" "+n.ref.size;
+  const qq = norm(q);
+  const hits = options.filter(n => !qq || [n.ncrNo, n.ref.maSX, n.ref.orderNo, n.ref.productId, n.ref.color, n.ref.size, n.ref.company, (n.defects||[]).join(" ")].some(x => norm(x).includes(qq))).slice(0, 30);
+  if(sel) return html`<div className="picked"><span><b>${sel.ncrNo}</b> <span className="muted">· ${sel.ref.maSX} · ${sel.ref.productId} ${sel.ref.color} ${sel.ref.size} · detected ${fmtD(sel.detectDate)}</span></span><button type="button" className="btn s" onClick=${() => { onChange(""); setQ(""); }}>Change</button></div>`;
+  return html`<div className="picker">
+    <input className="i" placeholder="Type to search: NCR no., Production ID, Product ID, color… or open the list" value=${q}
+      onInput=${e => { setQ(e.target.value); setOpen(true); }} onFocus=${() => setOpen(true)} onBlur=${() => setTimeout(() => setOpen(false), 150)}
+      onKeyDown=${e => { if(e.key === "Enter"){ e.preventDefault(); if(hits[0]){ onChange(hits[0].id); setOpen(false); } } if(e.key === "Escape") setOpen(false); }}/>
+    ${open ? html`<div className="plist">${hits.length ? hits.map(n => html`<button type="button" key=${n.id} onMouseDown=${e => { e.preventDefault(); onChange(n.id); setOpen(false); }}>
+        <b>${n.ncrNo}</b><span>${lbl(n).slice(n.ncrNo.length+3)} · ${(n.defects||[]).join(", ")} · ${fmtD(n.detectDate)}</span></button>`) : html`<div className="pnone">No NCR matches “${q}”.</div>`}
+      ${options.length > 30 && !qq ? html`<div className="pnone">Showing the 30 newest. Type to search all ${options.length}.</div>` : null}</div>` : null}
+  </div>`;
+}
+
+/* ================= detail ================= */
+function NcrDetail({id, data, me, db, nav}){
+  const n = data.ncrs.find(x => x.id === id);
+  const [audit, setAudit] = useState(null); const [photos, setPhotos] = useState(null); const [light, setLight] = useState(null);
+  useEffect(() => {
+    const u = db.collection("audit").where("ncrId","==",id).onSnapshot(sn => setAudit(sn.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => a.at < b.at ? 1 : -1)), () => setAudit([]));
+    return () => u && u();
+  }, [id]);
+  const photoKey = n ? (n.photoIds||[]).join(",") : "";
+  useEffect(() => {
+    if(!n) return; let alive = true;
+    if(!(n.photoIds||[]).length){ setPhotos([]); return; }
+    db.collection("photos").where("ncrId","==",id).get().then(sn => { if(alive) setPhotos(sn.docs.map(d => ({id:d.id, ...d.data()})).filter(p => (n.photoIds||[]).includes(p.id) && !p.removed)); }).catch(() => alive && setPhotos([]));
+    return () => { alive = false; };
+  }, [id, photoKey]);
+  if(!data.loaded.ncrs) return html`<div className="empty">Loading…</div>`;
+  if(!n) return html`<div className="card empty">NCR not found. <button className="btn link" onClick=${() => nav("danh-sach")}>Back to the list</button></div>`;
+  const prev = n.prevNcrId ? data.ncrs.find(x => x.id === n.prevNcrId) : null;
+  const next = data.ncrs.filter(x => x.prevNcrId === n.id).sort((a,b) => a.ncrNo > b.ncrNo ? 1 : -1);
+  const kv = (k, v, cls) => html`<div className=${cls||""}><dt>${k}</dt><dd>${v || html`<span className="faint">None</span>`}</dd></div>`;
+  return html`<div>
+    <div className="between">
+      <div><div className="small muted"><button className="btn link" onClick=${() => nav("danh-sach")}>← NCR list</button></div>
+        <h1 style=${{marginTop:6}}>${n.ncrNo}</h1>
+        <p className="sub">${n.ref.maSX}${n.ref.orderNo ? " · "+n.ref.orderNo : ""} · ${n.ref.productId} · ${n.ref.color} · ${n.ref.size}</p></div>
+      <div className="row">${canEdit(me) ? html`<button className="btn" onClick=${() => nav("lien-quan-"+n.id)}>Create related NCR</button><button className="btn p" onClick=${() => nav("sua-"+n.id)}>Edit NCR</button>` : null}</div>
+    </div>
+    <section className="card"><h2>Production and detection</h2><dl className="kv">
+      ${kv("Production ID", n.ref.maSX)}${kv("Order ID", n.ref.orderNo)}${kv("Company", n.ref.company)}${kv("Product ID", n.ref.productId)}
+      ${kv("Color", n.ref.color)}${kv("Size", n.ref.size)}${kv("Order Quantity", qtyTxt(n.ref.orderQty))}${kv("Stock", qtyTxt(n.ref.stockQty))}
+      ${kv("Production Quantity", qtyTxt(n.ref.totalLossQty))}<div></div><div></div><div></div>
+      ${kv("Production Date", fmtD(n.prodDate))}${kv("Detection Date", fmtD(n.detectDate))}${kv("Detection Stage", n.stageFound)}${kv("Originating Stage", causeOf(n))}
+    </dl></section>
+    <section className="card"><h2>Non-conformance</h2><dl className="kv">
+      ${kv("Defect Type", html`${(n.defects||[]).map(d => html`<span key=${d} className="tag">${d}</span>`)}`)}${kv("Defective Quantity", html`<b>${fmtN(n.qty)} ${n.unit}</b>`)}${kv("Explanation for “Other”", n.defectOther)}<div></div>
+      ${kv("Defect description", html`<span style=${{whiteSpace:"pre-wrap"}}>${n.description}</span>`, "wide")}
+      ${kv("Cause / Notes", n.cause ? html`<span style=${{whiteSpace:"pre-wrap"}}>${n.cause}</span>` : "", "wide")}
+    </dl>
+      <div style=${{marginTop:14}}><div className="small" style=${{fontWeight:600, color:"var(--muted)", marginBottom:6}}>Photos</div>
+        ${photos === null ? html`<span className="muted small">Loading photos…</span>` : photos.length ? html`<div className="thumbs">${photos.map(p => html`<div key=${p.id} className="thumb" onClick=${() => setLight(p.dataUrl)}><img src=${p.dataUrl} alt=${p.name}/></div>`)}</div>` : html`<span className="faint small">No photos</span>`}</div>
+    </section>
+    <section className="card"><h2>QC Decision</h2>
+      <p className="small muted" style=${{marginTop:-6}}>Instructions to Production. They do not confirm that Production has carried them out.</p>
+      <table><thead><tr><th>Action</th><th className="num">Action qty</th><th>Action Instructions</th></tr></thead><tbody>
+        ${(n.actions||[]).map((a,i) => html`<tr key=${i}><td className="nw"><${Tag} a=${a.type}/></td><td className="num">${fmtN(a.qty)} ${a.unit}</td><td style=${{whiteSpace:"pre-wrap"}}>${a.instr}</td></tr>`)}</tbody></table>
+    </section>
+    <section className="card"><h2>Related references</h2><dl className="kv">
+      ${kv("Previous NCR", prev ? html`<button className="btn link" onClick=${() => nav("ncr-"+prev.id)}>${prev.ncrNo}</button>` : n.prevNcrNo)}
+      ${kv("Later NCRs (repeated failure)", next.length ? html`${next.map((x,i) => html`<span key=${x.id}>${i ? ", " : ""}<button className="btn link" onClick=${() => nav("ncr-"+x.id)}>${x.ncrNo}</button></span>`)}` : "")}
+      ${kv("Replacement Production ID", n.replacementMaSX)}
+      ${kv("Customer complaints", (() => { const cs = data.complaints.filter(c => c.status === "submitted" && (c.ncrIds||[]).includes(n.id)); return cs.length ? html`${cs.map((c,i) => html`<span key=${c.id}>${i ? ", " : ""}<button className="btn link" onClick=${() => nav("cc-"+c.id)}>${c.ccNo}</button></span>`)}` : ""; })())}
+    </dl></section>
+    <section className="card"><h2>Change History</h2>
+      <dl className="kv" style=${{marginBottom:14}}>${kv("Created by", userLabel(data.users, n.createdBy))}${kv("Created at", fmtDT(n.createdAt))}${kv("Last edited by", n.updatedBy ? userLabel(data.users, n.updatedBy) : "")}${kv("Last edited at", fmtDT(n.updatedAt))}</dl>
+      ${audit === null ? html`<p className="muted small">Loading…</p>` : html`<div className="tablewrap"><table className="hist"><thead><tr><th>Time</th><th>PIC</th><th>Field</th><th>Previous value</th><th>New value</th></tr></thead><tbody>
+        ${audit.flatMap(a => a.type === "create" ? [html`<tr key=${a.id}><td className="nw">${fmtDT(a.at)}</td><td className="nw">${userLabel(data.users, a.by)}</td><td colSpan="3"><b>Create NCR</b></td></tr>`] :
+          (a.changes||[]).map((c,i) => html`<tr key=${a.id+i}>${i === 0 ? html`<td className="nw" rowSpan=${a.changes.length}>${fmtDT(a.at)}</td><td className="nw" rowSpan=${a.changes.length}>${userLabel(data.users, a.by)}</td>` : null}<td className="nw">${c.field}</td><td className="muted">${c.from || "(empty)"}</td><td>${c.to || "(empty)"}</td></tr>`))}
+        ${!audit.length ? html`<tr><td colSpan="5" className="muted">No history yet.</td></tr>` : null}
+      </tbody></table></div>`}
+      <p className="small faint" style=${{margin:"8px 0 0"}}>History is recorded automatically and can't be edited in the app. This is a demo, not a tamper-proof audit log.</p>
+    </section>
+    ${light ? html`<${Lightbox} src=${light} onClose=${() => setLight(null)}/>` : null}
+  </div>`;
+}
+
+function EditRoute({id, data, me, db, nav, toast}){
+  const n = data.ncrs.find(x => x.id === id);
+  if(!canEdit(me)) return html`<div className="notice">Only QC accounts can edit NCRs.</div>`;
+  if(!data.loaded.ncrs) return html`<div className="empty">Loading…</div>`;
+  if(!n) return html`<div className="card empty">NCR not found.</div>`;
+  return html`<${NcrForm} key=${"e"+id} mode="edit" ncr=${n} data=${data} me=${me} db=${db} nav=${nav} toast=${toast}/>`;
+}
+function RelatedRoute({id, data, me, db, nav, toast}){
+  const n = data.ncrs.find(x => x.id === id);
+  if(!canEdit(me)) return html`<div className="notice">Only QC accounts can create NCRs.</div>`;
+  if(!data.loaded.ncrs || !data.loaded.refs) return html`<div className="empty">Loading…</div>`;
+  if(!n) return html`<div className="card empty">Original NCR not found.</div>`;
+  const pre = {...emptyForm(), maSX:n.ref.maSX, p:pFromRef(n.ref), prevNcrId:n.id, prevNcrNo:n.ncrNo};
+  return html`<${NcrForm} key=${"r"+id} mode="create" prefill=${pre} data=${data} me=${me} db=${db} nav=${nav} toast=${toast}/>`;
+}
+
+/* ================= admin ================= */
+function Admin({data, me, db, toast}){
+  const [tab, setTab] = useState("users");
+  if(!isAdmin(me)) return html`<div className="notice">Only Admin can open Administration.</div>`;
+  return html`<div><h1>Administration</h1><p className="sub">Accounts, roles and the lists used in the NCR form.</p>
+    <div className="tabs">${[["users","Accounts"],["lists","Lists"]].map(([k,l]) => html`<button key=${k} className=${tab === k ? "on" : ""} onClick=${() => setTab(k)}>${l}</button>`)}</div>
+    ${tab === "users" ? html`<${AdminUsers} data=${data} me=${me} db=${db} toast=${toast}/>` : html`<${AdminLists} data=${data} me=${me} db=${db} toast=${toast}/>`}</div>`;
+}
+function AdminUsers({data, me, db, toast}){
+  const [nu, setNu] = useState({name:"", username:"", role:"qc"}); const [err, setErr] = useState("");
+  const count = id => data.ncrs.filter(n => n.createdBy === id).length + data.complaints.filter(c => c.createdBy === id).length;
+  async function add(){
+    if(!isAdmin(me)) return;
+    const name = nu.name.trim(), username = nu.username.trim().toLowerCase();
+    if(!name || !username){ setErr("Enter a full name and a username."); return; }
+    if(!/^[a-z0-9._-]+$/.test(username)){ setErr("Usernames can only contain plain letters, digits, dots, dashes and underscores."); return; }
+    if(data.users.some(u => u.username === username)){ setErr("That username already exists."); return; }
+    try { await db.collection("users").add({name, username, role:nu.role, active:true, createdAt:new Date().toISOString(), createdBy:me.id}); setNu({name:"", username:"", role:"qc"}); setErr(""); toast("Account created: "+name); }
+    catch(e){ setErr(writeErr(e)); }
+  }
+  async function upd(u, patch, msg){ if(!isAdmin(me)) return; try { await db.doc("users/"+u.id).update({...patch, updatedAt:new Date().toISOString(), updatedBy:me.id}); toast(msg); } catch(e){ toast(writeErr(e)); } }
+  const users = data.users.slice().sort((a,b) => (a.active === false) - (b.active === false) || a.role.localeCompare(b.role) || a.name.localeCompare(b.name));
+  return html`<div>
+    <section className="card"><h2>Create account</h2><div className="grid g4">
+      <${Field} label="Full name" req><input className="i" value=${nu.name} onInput=${e => setNu({...nu, name:e.target.value})}/><//>
+      <${Field} label="Username" req><input className="i" value=${nu.username} onInput=${e => setNu({...nu, username:e.target.value})}/><//>
+      <${Field} label="Role" req><select className="i" value=${nu.role} onChange=${e => setNu({...nu, role:e.target.value})}>${Object.entries(ROLES).map(([k,v]) => html`<option key=${k} value=${k}>${v}</option>`)}</select><//>
+      <div style=${{display:"flex", alignItems:"flex-end"}}><button className="btn p" onClick=${add}>Create account</button></div></div>
+      ${err ? html`<p className="ferr">${err}</p>` : null}
+      <p className="small muted" style=${{margin:"10px 0 0"}}>Demo version without passwords: accounts only simulate roles.</p></section>
+    <div className="tablewrap"><table><thead><tr><th>Full name</th><th>Username</th><th>Role</th><th>Status</th><th className="num">Records created</th><th></th></tr></thead><tbody>
+      ${users.map(u => html`<tr key=${u.id}><td><b>${u.name}</b>${u.id === me.id ? html` <span className="faint small">(you)</span>` : null}</td><td>@${u.username}</td>
+        <td><select className="i" style=${{width:130, padding:"5px 8px"}} value=${u.role} disabled=${u.id === me.id} onChange=${e => upd(u, {role:e.target.value}, "Role changed")}>${Object.entries(ROLES).map(([k,v]) => html`<option key=${k} value=${k}>${v}</option>`)}</select></td>
+        <td>${u.active === false ? html`<span className="tag off">Inactive</span>` : html`<span className="tag" style=${{background:"var(--ok-soft)"}}>Active</span>`}</td>
+        <td className="num">${count(u.id)}</td>
+        <td className="num">${u.id === me.id ? null : u.active === false ? html`<button className="btn s" onClick=${() => upd(u, {active:true}, "Account reactivated")}>Activate</button>` : html`<button className="btn s d" onClick=${() => upd(u, {active:false}, "Account deactivated")}>Deactivate</button>`}</td></tr>`)}
+    </tbody></table></div>
+    <p className="small muted">Deactivated accounts can't sign in but still appear by name on past NCRs and history.</p>
+  </div>`;
+}
+function ListEditor({title, note, field, data, me, db, toast, fixed}){
+  const list = data.config[field] || [];
+  const [nv, setNv] = useState(""); const [err, setErr] = useState("");
+  const used = name => field === "complaintTypes" ? data.complaints.filter(c => (c.types||[]).includes(name)).length : data.ncrs.filter(n => field === "stages" ? (n.stageFound === name || n.stageCause === name) : field === "defects" ? (n.defects||[]).includes(name) : (n.unit === name || (n.actions||[]).some(a => a.unit === name))).length;
+  async function write(next, msg){
+    if(!isAdmin(me)) return;
+    try { const ref = db.doc("config/lists"); const cur = await ref.get(); const base = cur.exists ? cur.data() : DEFAULT_CONFIG; await ref.set({...DEFAULT_CONFIG, ...base, [field]:next, updatedAt:new Date().toISOString(), updatedBy:me.id}); toast(msg); }
+    catch(e){ toast(writeErr(e)); }
+  }
+  function add(){
+    const v = nv.trim(); if(!v){ setErr("Enter a name."); return; }
+    if(list.some(o => norm(o.name) === norm(v))){ setErr("Already in the list. If it is inactive, reactivate it."); return; }
+    setErr(""); setNv(""); write([...list, {id:v, name:v, active:true}], "Added: "+v);
+  }
+  return html`<section className="card"><h2>${title}</h2>${note ? html`<p className="small muted" style=${{marginTop:-6}}>${note}</p>` : null}
+    <table><thead><tr><th>Name</th><th>Status</th><th className="num">Used</th><th></th></tr></thead><tbody>
+      ${list.map((o,i) => html`<tr key=${o.name}><td>${o.name}${fixed && fixed.includes(o.name) ? html` <span className="faint small">(explanation required)</span>` : null}</td>
+        <td>${o.active === false ? html`<span className="tag off">Inactive</span>` : html`<span className="tag" style=${{background:"var(--ok-soft)"}}>Active</span>`}</td><td className="num">${used(o.name)}</td>
+        <td className="num">${o.active === false ? html`<button className="btn s" onClick=${() => write(list.map((x,j) => j === i ? {...x, active:true} : x), "Reactivated: "+o.name)}>Activate</button>` :
+          html`<button className="btn s d" onClick=${() => write(list.map((x,j) => j === i ? {...x, active:false} : x), "Deactivated: "+o.name)}>Deactivate</button>`}</td></tr>`)}
+    </tbody></table>
+    <div className="row" style=${{marginTop:12}}><input className="i" style=${{maxWidth:280}} placeholder="Add new item" value=${nv} onInput=${e => setNv(e.target.value)} onKeyDown=${e => e.key === "Enter" && add()}/><button className="btn" onClick=${add}>Add</button>${err ? html`<span className="ferr">${err}</span>` : null}</div>
+  </section>`;
+}
+function AdminLists(props){
+  const {data, me, db, toast} = props;
+  return html`<div>
+    <div className="notice info">Items are never deleted, only deactivated. Existing NCRs and complaints keep their recorded values; inactive items are not offered for new records. The four QC Decisions (Rework, Remake, Sorting, Scrap) are fixed in this version.</div>
+    <${ListEditor} ...${props} title="Stages" field="stages" note="Used for both Detection Stage and Originating Stage. \"Unknown\" is always available for the cause."/>
+    <${ListEditor} ...${props} title="Defect Type" field="defects" fixed=${[OTHER]}/>
+    <${ListEditor} ...${props} title="Complaint Types" field="complaintTypes" fixed=${[OTHER]} note="Offered to Sales on the customer complaint form."/>
+    <${ListEditor} ...${props} title="Unit" field="units" note=${data.config.unitsProvisional ? "The unit list is provisional and not yet agreed. Units are never converted." : null}/>
+    ${data.config.unitsProvisional ? html`<label className="row small" style=${{marginBottom:24}}><input type="checkbox" onChange=${async e => { if(!isAdmin(me) || !e.target.checked) return; try { await db.doc("config/lists").update({unitsProvisional:false}); toast("Unit list confirmed"); } catch(x){ toast(writeErr(x)); } }}/> Confirm the unit list is agreed (removes the “provisional” label)</label>` : null}
+  </div>`;
+}
+const NEWREF = "__new";
+function ProdRefs({data, me, db, toast, openOrder}){
+  const [q, setQ] = useState(""); const [edit, setEdit] = useState(null); const [err, setErr] = useState("");
+  const sales = isSales(me);
+  const [mode, setMode] = useState(sales ? "records" : "orders");
+  const rows = data.refs.filter(r => !q || [r.maSX, r.orderNo, r.productId, r.color, r.company].some(x => norm(x).includes(norm(q)))).sort((a,b) => (norm(a.maSX)+norm(a.orderNo)+norm(a.productId)+norm(a.color)) > (norm(b.maSX)+norm(b.orderNo)+norm(b.productId)+norm(b.color)) ? 1 : -1);
+  const used = id => data.ncrs.filter(n => n.ref && n.ref.refId === id).length;
+  const COLS = [["maSX","Production ID"],["orderNo","Order ID"],["company","Company"],["productId","Product ID"],["color","Color"],["size","Size"],["orderQty","Order Quantity"],["stockQty","Stock"],["totalLossQty","Production Quantity"]];
+  async function save(){
+    if(!canEditRefs(me)){ setErr("Only QC and Sales accounts can add or edit production records."); return; }
+    const v = {maSX:String(edit.maSX||"").trim(), orderNo:String(edit.orderNo||"").trim(), company:String(edit.company||"").trim(), productId:String(edit.productId||"").trim(), color:String(edit.color||"").trim(), size:String(edit.size||"").trim(),
+      orderQty:optNum(edit.orderQty), stockQty:optNum(edit.stockQty), totalLossQty:optNum(edit.totalLossQty)};
+    if(!v.maSX || !v.productId || !v.color || !v.size){ setErr("Production ID, Product ID, color and size are required."); return; }
+    if([v.orderQty, v.stockQty, v.totalLossQty].some(x => x !== null && !(x >= 0))){ setErr("Quantities must be numbers (0 or more)."); return; }
+    if(data.refs.some(r => r.id !== edit.id && sameLine(r, v))){ setErr("This line already exists."); return; }
+    const now = new Date().toISOString();
+    try {
+      if(edit.id === NEWREF){ await db.collection("refs").add({...v, createdAt:now, createdBy:me.id}); setEdit(null); setErr(""); toast("Production record added"); }
+      else { await db.doc("refs/"+edit.id).update({...v, updatedAt:now, updatedBy:me.id}); setEdit(null); setErr(""); toast("Production record updated"); }
+    } catch(e){ setErr(writeErr(e)); }
+  }
+  const show = (r,k) => ["orderQty","stockQty","totalLossQty"].includes(k) ? qtyTxt(r[k]) : (r[k] || "");
+  const isQC = canEditRefs(me);
+  if(!isQC && !(me && me.role === "mgmt")) return html`<div className="notice">Only QC, Sales and Management accounts can open Production IDs.</div>`;
+  const qq = norm(q);
+  const NOORD = "(No Order ID)";
+  const groups = {};
+  const g = k => groups[k] = groups[k] || {orderNo:k, companies:new Set(), maSX:new Set(), lines:new Set(), ncrs:[], qty:{}, repeats:0, last:""};
+  data.refs.forEach(r => { const o = g(r.orderNo || NOORD); if(r.company) o.companies.add(r.company); o.maSX.add(r.maSX); o.lines.add([r.maSX,r.productId,r.color,r.size].map(norm).join("|")); });
+  data.ncrs.forEach(n => { const r = n.ref || {}; const o = g(r.orderNo || NOORD); if(r.company) o.companies.add(r.company); o.maSX.add(r.maSX); o.lines.add([r.maSX,r.productId,r.color,r.size].map(norm).join("|"));
+    o.ncrs.push(n); o.qty[n.unit] = (o.qty[n.unit]||0) + (Number(n.qty)||0); if(n.prevNcrId) o.repeats++; if((n.detectDate||"") > o.last) o.last = n.detectDate; });
+  const orders = Object.values(groups).filter(o => !qq || [o.orderNo, ...o.companies, ...o.maSX].some(x => norm(x).includes(qq)))
+    .sort((a,b) => b.ncrs.length - a.ncrs.length || (a.orderNo > b.orderNo ? 1 : -1));
+  const totalNcr = orders.reduce((a,o) => a + o.ncrs.length, 0);
+  const editRow = (key) => html`<tr key=${key}>${COLS.map(([k]) => html`<td key=${k}><input className="i" style=${{padding:"5px 8px", minWidth:70}} placeholder=${edit.id === NEWREF && ["maSX","productId","color","size"].includes(k) ? "Required" : ""} value=${edit[k] ?? ""} onInput=${e => setEdit({...edit, [k]:e.target.value})}/></td>`)}${sales ? null : html`<td></td>`}<td className="num nw"><button className="btn s p" onClick=${save}>${edit.id === NEWREF ? "Add" : "Save"}</button> <button className="btn s" onClick=${() => { setEdit(null); setErr(""); }}>Cancel</button></td></tr>`;
+  return html`<div><div className="between"><div><h1>Production IDs</h1><p className="sub">${sales ? "Production records shared with QC. Find the Production ID for a complaint, or add and correct a record so the complaint can reference it." : isQC ? "Production records shared by QC and Sales, reused when creating an NCR or a complaint. See NCRs per Order ID, or add and correct a record." : "NCRs per Order ID, and the production records. View only."}</p></div>
+    ${isQC ? html`<button className="btn p" onClick=${() => { setMode("records"); setErr(""); setEdit({id:NEWREF, maSX:"", orderNo:"", company:"", productId:"", color:"", size:"", orderQty:"", stockQty:"", totalLossQty:""}); }}>+ Add production record</button>` : null}</div>
+    <div className="row" style=${{marginBottom:12}}>
+      ${sales ? null : html`<div className="chips"><button className=${"chip"+(mode === "orders" ? " on" : "")} onClick=${() => setMode("orders")}>By Order ID</button><button className=${"chip"+(mode === "records" ? " on" : "")} onClick=${() => setMode("records")}>All production records</button></div>`}
+      <input className="i" style=${{maxWidth:360, marginLeft:"auto"}} placeholder=${mode === "orders" ? "Search Order ID, company, Production ID" : "Search Production ID, order ID, Product ID, color, company"} value=${q} onInput=${e => setQ(e.target.value)}/>
+    </div>
+    ${mode === "orders" ? html`<div>
+      <div className="tablewrap"><table className="lst"><thead><tr><th>Order ID</th><th>Company</th><th>Production IDs</th><th className="num">Product lines</th><th className="num">NCRs</th><th className="num">Repeated failures</th><th className="num">Defective Quantity</th><th>Last detected</th><th></th></tr></thead><tbody>
+        ${orders.map(o => html`<tr key=${o.orderNo} className=${o.ncrs.length && o.orderNo !== NOORD ? "click" : ""} onClick=${() => o.ncrs.length && o.orderNo !== NOORD && openOrder(o.orderNo)}>
+          <td className="nw"><b>${o.orderNo}</b></td><td>${[...o.companies].join(", ")}</td><td>${[...o.maSX].join(", ")}</td><td className="num">${o.lines.size}</td>
+          <td className="num"><span className=${"ncrcount"+(o.ncrs.length ? "" : " zero")}>${o.ncrs.length}</span></td><td className="num">${o.repeats || ""}</td>
+          <td className="num">${Object.entries(o.qty).map(([u,v]) => fmtN(v)+" "+u).join(" · ")}</td><td className="nw">${fmtD(o.last)}</td>
+          <td className="num nw">${o.ncrs.length && o.orderNo !== NOORD ? html`<span className="small" style=${{color:"var(--accent)", fontWeight:600}}>View NCRs →</span>` : null}</td></tr>`)}
+        ${!orders.length ? html`<tr><td colSpan="9" className="muted">No orders found.</td></tr>` : null}
+      </tbody></table></div>
+      <p className="small faint" style=${{margin:"8px 0 0"}}>${orders.length} order${orders.length === 1 ? "" : "s"} · ${totalNcr} NCR${totalNcr === 1 ? "" : "s"}. Counted from the Order ID recorded on each NCR. Defective Quantity is totalled per unit, never across units.</p>
+    </div>` : html`<div>
+    ${isQC ? html`<div className="notice info">Correcting a record here only affects NCRs and complaints created afterwards. Existing records keep the production details recorded when they were saved.</div>` : null}
+    <div className="tablewrap"><table className="lst"><thead><tr>${COLS.map(([k,l]) => html`<th key=${k}>${l}</th>`)}${sales ? null : html`<th className="num">NCRs</th>`}${isQC ? html`<th></th>` : null}</tr></thead><tbody>
+      ${edit && edit.id === NEWREF ? editRow(NEWREF) : null}
+      ${rows.map(r => edit && edit.id === r.id ? editRow(r.id) :
+        html`<tr key=${r.id}>${COLS.map(([k]) => html`<td key=${k} className=${["orderQty","stockQty","totalLossQty"].includes(k) ? "num" : (k === "maSX" || k === "orderNo" ? "nw" : "")}>${show(r,k)}</td>`)}${sales ? null : html`<td className="num">${used(r.id)}</td>`}${isQC ? html`<td className="num"><button className="btn s" onClick=${() => { setErr(""); setEdit({...r}); }}>Edit</button></td>` : null}</tr>`)}
+      ${!rows.length ? html`<tr><td colSpan=${COLS.length+2} className="muted">No production records yet.</td></tr>` : null}
+    </tbody></table></div>${err ? html`<p className="ferr">${err}</p>` : null}
+    </div>`}
+  </div>`;
+}
+
+/* ================= customer complaints ================= */
+const MAX_ATTACH = 6;
+const ccFlagUpdated = c => c.status === "submitted" && !!c.salesEditedAt && c.salesEditedAt > (c.qcSeenAt || c.submittedAt || "");
+const ccNeedsQc = c => c.status === "submitted" && !String(c.qcAssessment || "").trim();
+function visibleComplaints(me, list){
+  if(isSales(me)) return list.filter(c => c.createdBy === me.id);
+  return list.filter(c => c.status === "submitted");
+}
+function canEditCc(me, c){ return isSales(me) && c && c.createdBy === me.id; }
+async function nextCcNo(db){
+  const ref = db.doc("counters/cc"); const d0 = new Date(); const ym = String(d0.getFullYear()).slice(2)+pad(d0.getMonth()+1);
+  for(let i = 0; i < 10; i++){
+    const r = await ref.acquire({holder:"tab-"+Math.random().toString(36).slice(2,9), ttlMs:8000});
+    if(r && r.acquired){
+      const s = await ref.get(); const d = s.exists ? s.data() : {};
+      const n = (d.ym === ym ? (Number(d.n)||0) : 0) + 1;
+      await ref.set({ym, n});
+      return "CC-"+ym+"-"+String(n).padStart(3,"0");
+    }
+    await sleep(300 + Math.random()*500);
+  }
+  throw new Error("Could not reserve a complaint number, please try again.");
+}
+const CC_UNIT = "pcs";
+const custQtyTxt = c => (c.custQty === null || c.custQty === undefined || c.custQty === "") ? "" : fmtN(c.custQty)+" "+(c.custUnit||CC_UNIT);
+function ccAuditView(c){
+  return {"Date Received":fmtD(c.dateReceived), "Customer":c.customer||"", "Complaint Description":c.description||"", "Order ID":c.orderId||"", "Production ID":c.maSX||"",
+    "Product ID":c.productId||"", "Size":c.size||"", "Color":c.color||"", "Order Quantity":qtyTxt(c.orderQty), "Stock":qtyTxt(c.stockQty), "Production Quantity":qtyTxt(c.totalLossQty), "Complaint Type":(c.types||[]).join(", "), "Explanation for “Other”":c.typeOther||"",
+    "Customer-Reported Quantity":custQtyTxt(c), "Customer's Requested Action":c.requestedAction||""};
+}
+const qStr = v => v === null || v === undefined ? "" : String(v);
+function emptyCc(){ return {dateReceived:today(), customer:"", description:"", orderId:"", maSX:"", productId:"", size:"", color:"", orderQty:"", stockQty:"", totalLossQty:"", types:[], typeOther:"", custQty:"", custUnit:"", requestedAction:"", files:[]}; }
+function ccFormFrom(c){ return {dateReceived:c.dateReceived||"", customer:c.customer||"", description:c.description||"", orderId:c.orderId||"", maSX:c.maSX||"", productId:c.productId||"", size:c.size||"", color:c.color||"",
+  orderQty:qStr(c.orderQty), stockQty:qStr(c.stockQty), totalLossQty:qStr(c.totalLossQty),
+  types:[...(c.types||[])], typeOther:c.typeOther||"", custQty:c.custQty === null || c.custQty === undefined ? "" : String(c.custQty), custUnit:c.custUnit||"", requestedAction:c.requestedAction||"", files:[]}; }
+function validateCc(f, submitting){
+  const e = {};
+  if(submitting){
+    if(!f.dateReceived) e.dateReceived = "Enter the date the complaint was received.";
+    if(!f.customer.trim()) e.customer = "Enter the customer.";
+    if(!f.description.trim()) e.description = "Describe the complaint.";
+    if(!f.maSX.trim()) e.maSX = "Enter the Production ID.";
+    if(!f.productId.trim()) e.productId = "Enter the Product ID.";
+    if(!f.color.trim()) e.color = "Enter the color.";
+    if(!f.size.trim()) e.size = "Enter the size.";
+  }
+  [["orderQty","Order Quantity"],["stockQty","Stock"],["totalLossQty","Production Quantity"]].forEach(([k,l]) => { if(String(f[k]||"").trim() && !(parseNum(f[k]) >= 0)) e[k] = l+" must be a number (0 or more)."; });
+  if(f.dateReceived && f.dateReceived > today()) e.dateReceived = "Date Received can't be in the future.";
+  if(f.types.includes(OTHER) && !f.typeOther.trim()) e.typeOther = "Complaint Type \"Other\" needs an explanation.";
+  if(String(f.custQty).trim()){ if(!(parseNum(f.custQty) > 0)) e.custQty = "Customer-reported quantity must be a positive number (pcs)."; }
+  return e;
+}
+function dataUrlToBlob(u){ const [h, b] = u.split(","); const mime = (h.match(/data:([^;]+)/)||[])[1] || "application/octet-stream"; const bin = atob(b); const arr = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); return new Blob([arr], {type:mime}); }
+async function readAttachment(file){
+  if(file.type.startsWith("image/")) return {dataUrl:await readImage(file), name:file.name, mime:"image/jpeg"};
+  if(file.size > 180000) throw new Error(file.name+" is larger than 180 KB. Attach a smaller file or a photo.");
+  const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+  return {dataUrl:url, name:file.name, mime:file.type || "application/octet-stream"};
+}
+function Attachments({files, onOpen, onRemove, env, toast}){
+  return html`<div className="thumbs">${files.map((p,i) => (p.mime || "image/jpeg").startsWith("image/") ?
+    html`<div key=${p.id || "n"+i} className="thumb" onClick=${() => onOpen(p.dataUrl)}><img src=${p.dataUrl} alt=${p.name}/>${onRemove ? html`<button type="button" title="Remove" onClick=${e => { e.stopPropagation(); onRemove(i); }}>Remove</button>` : null}</div>` :
+    html`<div key=${p.id || "n"+i} className="thumb filebox"><div className="ext">${(p.name.split(".").pop() || "file").toUpperCase()}</div><div className="fname" title=${p.name}>${p.name}</div>
+      ${onRemove ? html`<button type="button" onClick=${e => { e.stopPropagation(); onRemove(i); }}>Remove</button>` : env && env.downloads ? html`<button type="button" className="dl" onClick=${async () => { try { await env.downloads.save({filename:p.name, data:dataUrlToBlob(p.dataUrl)}); } catch(e){ toast && toast("Download not completed."); } }}>Download</button>` : null}</div>`)}</div>`;
+}
+
+function ComplaintForm({mode, cc, data, me, db, nav, toast, env}){
+  const [f, setF] = useState(() => mode === "edit" ? ccFormFrom(cc) : emptyCc());
+  const [showErr, setShowErr] = useState(null); const [saving, setSaving] = useState(false); const [saveErr, setSaveErr] = useState("");
+  const [light, setLight] = useState(null); const [busy, setBusy] = useState(false);
+  const orig = useRef([]);
+  useEffect(() => {
+    if(mode !== "edit") return; let alive = true;
+    db.collection("ccfiles").where("ccId","==",cc.id).get().then(sn => { if(!alive) return;
+      const fs = sn.docs.map(d => ({id:d.id, ...d.data()})).filter(x => !x.removed && (cc.fileIds||[]).includes(x.id)).map(x => ({id:x.id, dataUrl:x.dataUrl, name:x.name, mime:x.mime}));
+      orig.current = fs; setF(s => ({...s, files:fs})); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  const set = (k, v) => setF(s => ({...s, [k]:v}));
+  const errs = showErr ? validateCc(f, showErr === "submit") : {};
+  const E = k => errs[k]; const bad = k => E(k) ? " bad" : "";
+  const typeOpts = [...new Set([...activeNames(data.config.complaintTypes), ...f.types])];
+  const customers = [...new Set([...data.refs.map(r => r.company), ...data.complaints.map(c => c.customer)].filter(Boolean))].sort();
+  const orderIds = [...new Set(data.refs.map(r => r.orderNo).filter(Boolean))].sort();
+  const maList = [...new Set(data.refs.map(r => r.maSX))].sort();
+  const lines = f.maSX.trim() ? linesFor(data.refs, f.maSX) : [];
+  const fillLine = l => setF(s => ({...s, orderId:l.orderNo || "", productId:l.productId || "", size:l.size || "", color:l.color || "", customer:l.company || s.customer,
+    orderQty:qStr(l.orderQty), stockQty:qStr(l.stockQty), totalLossQty:qStr(l.totalLossQty)}));
+  const curLine = {maSX:f.maSX, orderNo:f.orderId, productId:f.productId, color:f.color, size:f.size};
+  const submitted = mode === "edit" && cc.status === "submitted";
+  async function addFiles(list){
+    const room = MAX_ATTACH - f.files.length; if(room <= 0){ toast("Up to "+MAX_ATTACH+" attachments per complaint."); return; }
+    setBusy(true); const out = [];
+    for(const file of [...list].slice(0, room)){ try { out.push({...(await readAttachment(file)), isNew:true}); } catch(e){ toast(e.message || ("Couldn't read "+file.name)); } }
+    setF(s => ({...s, files:[...s.files, ...out]})); setBusy(false);
+  }
+  async function save(action){
+    if(!isSales(me) || (mode === "edit" && !canEditCc(me, cc))){ setSaveErr("Only the Sales person who created this complaint can edit it."); return; }
+    const submitting = action === "submit";
+    setShowErr(submitting ? "submit" : "draft");
+    const e = validateCc(f, submitting || submitted);
+    if(Object.keys(e).length){ window.scrollTo({top:0, behavior:"smooth"}); return; }
+    setSaving(true); setSaveErr("");
+    try {
+      const now = new Date().toISOString();
+      const body = {dateReceived:f.dateReceived, customer:f.customer.trim(), description:f.description.trim(), orderId:f.orderId.trim(), maSX:f.maSX.trim(), productId:f.productId.trim(), size:f.size.trim(), color:f.color.trim(),
+        orderQty:optNum(f.orderQty), stockQty:optNum(f.stockQty), totalLossQty:optNum(f.totalLossQty),
+        types:[...f.types], typeOther:f.types.includes(OTHER) ? f.typeOther.trim() : "", custQty:String(f.custQty).trim() ? parseNum(f.custQty) : null, custUnit:String(f.custQty).trim() ? CC_UNIT : "", requestedAction:f.requestedAction.trim()};
+      if(body.maSX && body.productId && body.color && body.size){
+        const vals = {maSX:body.maSX, orderNo:body.orderId, productId:body.productId, color:body.color, size:body.size, company:body.customer, orderQty:body.orderQty, stockQty:body.stockQty, totalLossQty:body.totalLossQty};
+        const ex = data.refs.find(r => sameLine(r, vals));
+        try {
+          if(!ex) await db.collection("refs").add({...vals, createdAt:now, createdBy:me.id});
+          else if(["orderQty","stockQty","totalLossQty","company"].some(k => String(ex[k] ?? "") !== String(vals[k] ?? ""))) await db.doc("refs/"+ex.id).update({...vals, updatedAt:now, updatedBy:me.id});
+        } catch(e){}
+      }
+      if(mode === "edit"){
+        const added = f.files.filter(x => x.isNew), removed = orig.current.filter(x => !f.files.some(y => y.id === x.id));
+        const addedIds = [];
+        for(const x of added){ const r = await db.collection("ccfiles").add({ccId:cc.id, dataUrl:x.dataUrl, name:x.name, mime:x.mime, addedAt:now, addedBy:me.id}); addedIds.push(r.id); }
+        for(const x of removed){ await db.doc("ccfiles/"+x.id).update({removed:true, removedAt:now, removedBy:me.id}); }
+        const before = ccAuditView(cc), after = ccAuditView({...cc, ...body});
+        const changes = Object.keys(after).filter(k => String(before[k] ?? "") !== String(after[k] ?? "")).map(k => ({field:k, from:before[k] ?? "", to:after[k] ?? ""}));
+        added.forEach(x => changes.push({field:"Attachments", from:"", to:"Added: "+x.name}));
+        removed.forEach(x => changes.push({field:"Attachments", from:x.name, to:"Removed"}));
+        if(!changes.length && !submitting){ toast("No changes to save."); nav("cc-"+cc.id); return; }
+        const patch = {...body, fileIds:[...f.files.filter(x => !x.isNew).map(x => x.id), ...addedIds], updatedAt:now, updatedBy:me.id};
+        if(submitted && changes.length) patch.salesEditedAt = now;
+        if(submitting && cc.status !== "submitted"){ patch.status = "submitted"; patch.submittedAt = now; patch.submittedBy = me.id; patch.submissions = [...(cc.submissions||[]), {at:now, by:me.id, type:"Submitted to QC"}]; }
+        else if(submitted && changes.length){ patch.submissions = [...(cc.submissions||[]), {at:now, by:me.id, type:"Updated after submission"}]; }
+        await db.doc("complaints/"+cc.id).update(patch);
+        if(changes.length) await db.collection("ccaudit").add({ccId:cc.id, ccNo:cc.ccNo, at:now, by:me.id, type:submitted ? "edit-submitted" : "edit", changes});
+        if(patch.status === "submitted") await db.collection("ccaudit").add({ccId:cc.id, ccNo:cc.ccNo, at:now, by:me.id, type:"submit", changes:[]});
+        toast(patch.status === "submitted" ? cc.ccNo+" submitted to QC" : "Saved "+cc.ccNo); nav("cc-"+cc.id);
+      } else {
+        const ccNo = await nextCcNo(db);
+        const ref = db.collection("complaints").doc();
+        const fileIds = [];
+        for(const x of f.files){ const r = await db.collection("ccfiles").add({ccId:ref.id, dataUrl:x.dataUrl, name:x.name, mime:x.mime, addedAt:now, addedBy:me.id}); fileIds.push(r.id); }
+        await ref.set({...body, ccNo, fileIds, status:submitting ? "submitted" : "draft", createdAt:now, createdBy:me.id, updatedAt:"", updatedBy:"",
+          submittedAt:submitting ? now : "", submittedBy:submitting ? me.id : "", submissions:submitting ? [{at:now, by:me.id, type:"Submitted to QC"}] : [],
+          salesEditedAt:"", qcSeenAt:"", qcAssessment:"", qcNotes:"", qcBy:"", qcAt:"", ncrIds:[]});
+        await db.collection("ccaudit").add({ccId:ref.id, ccNo, at:now, by:me.id, type:"create", changes:[]});
+        if(submitting) await db.collection("ccaudit").add({ccId:ref.id, ccNo, at:now, by:me.id, type:"submit", changes:[]});
+        toast(submitting ? ccNo+" submitted to QC" : ccNo+" saved as draft"); nav("cc-"+ref.id);
+      }
+    } catch(err){ setSaveErr(writeErr(err)); setSaving(false); }
+  }
+  if(!isSales(me)) return html`<div className="notice">Only Sales accounts can create or edit customer complaints.</div>`;
+  if(mode === "edit" && !canEditCc(me, cc)) return html`<div className="notice">You can only edit complaints you created.</div>`;
+  const allErrs = Object.values(errs);
+  return html`<div>
+    <div className="between"><div><h1>${mode === "edit" ? "Edit "+cc.ccNo : "New Customer Complaint"}</h1>
+      <p className="sub">${submitted ? "This complaint is already with QC. Your changes are recorded in the change history and flagged to QC as an update." : "Start from the Production ID, then record what the customer reported. Production date, cause and responsible stage are not needed: QC investigates those."}</p></div>
+      <button className="btn" onClick=${() => history.length > 1 ? history.back() : nav("complaints")}>Cancel</button></div>
+    ${allErrs.length ? html`<div className="errbox"><b>Please check:</b><ul>${allErrs.map((m,i) => html`<li key=${i}>${m}</li>`)}</ul></div>` : null}
+    ${saveErr ? html`<div className="errbox">${saveErr}</div>` : null}
+    <section className="card"><h2><span className="n">A</span>Complaint</h2>
+      <div className="grid g4">
+        <${Field} label="Date Received" req err=${E("dateReceived")}><input type="date" className=${"i"+bad("dateReceived")} value=${f.dateReceived} onChange=${e => set("dateReceived", e.target.value)}/><//>
+      </div>
+      <h3 className="subh">Production details</h3>
+      <p className="small muted" style=${{marginTop:-4}}>Look up the Production ID to bring in the saved production details, as on an NCR. If it isn't saved yet, enter the details: they are saved to Production IDs for QC and Sales.</p>
+      <div className="grid g4">
+        <${Field} label="Production ID" req err=${E("maSX")}><input className=${"i"+bad("maSX")} list="ccMaList" placeholder="Type or pick a Production ID" value=${f.maSX} onInput=${e => set("maSX", e.target.value)}/><datalist id="ccMaList">${maList.map(m => html`<option key=${m} value=${m}/>`)}</datalist><//>
+        <${Field} label="Order ID"><input className="i" list="ccOrderList" value=${f.orderId} onInput=${e => set("orderId", e.target.value)}/><datalist id="ccOrderList">${orderIds.map(o => html`<option key=${o} value=${o}/>`)}</datalist><//>
+        <${Field} label="Customer" req err=${E("customer")}><input className=${"i"+bad("customer")} list="ccCustList" value=${f.customer} onInput=${e => set("customer", e.target.value)}/><datalist id="ccCustList">${customers.map(c => html`<option key=${c} value=${c}/>`)}</datalist><//>
+      </div>
+      ${f.maSX.trim() ? html`<div style=${{marginTop:14}}>
+        ${lines.length ? html`<div><div className="small" style=${{fontWeight:600, color:"var(--muted)", marginBottom:8}}>Saved for this Production ID: click the affected line to fill in the details below</div>
+          <div className="lines">${lines.map(l => { const on = sameLine(l, curLine); return html`<button type="button" key=${l.id} className=${"line"+(on ? " on" : "")} onClick=${() => fillLine(l)}><b>${l.productId} · ${l.color} · ${l.size}</b><span>${[l.orderNo, l.company, l.orderQty !== null && l.orderQty !== undefined ? "Order qty "+fmtN(l.orderQty) : ""].filter(Boolean).join(" · ") || "No order details"}</span></button>`; })}</div></div>`
+        : html`<p className="small muted" style=${{margin:0}}>No saved details for this Production ID yet. Enter them below.</p>`}
+      </div>` : null}
+      <div className="grid g4" style=${{marginTop:14}}>
+        <${Field} label="Product ID" req err=${E("productId")}><input className=${"i"+bad("productId")} value=${f.productId} onInput=${e => set("productId", e.target.value)}/><//>
+        <${Field} label="Color" req err=${E("color")}><input className=${"i"+bad("color")} value=${f.color} onInput=${e => set("color", e.target.value)}/><//>
+        <${Field} label="Size" req err=${E("size")}><input className=${"i"+bad("size")} value=${f.size} onInput=${e => set("size", e.target.value)}/><//>
+        <div></div>
+        <${Field} label="Order Quantity" err=${E("orderQty")}><input className=${"i"+bad("orderQty")} inputMode="decimal" value=${f.orderQty} onInput=${e => set("orderQty", e.target.value)}/><//>
+        <${Field} label="Stock" err=${E("stockQty")}><input className=${"i"+bad("stockQty")} inputMode="decimal" value=${f.stockQty} onInput=${e => set("stockQty", e.target.value)}/><//>
+        <${Field} label="Production Quantity" err=${E("totalLossQty")}><input className=${"i"+bad("totalLossQty")} inputMode="decimal" value=${f.totalLossQty} onInput=${e => set("totalLossQty", e.target.value)}/><//>
+      </div>
+      <p className="small muted" style=${{margin:"10px 0 0"}}>One production line per complaint. If several products, colors or sizes are affected, log a complaint for each line, or mention the others in the description: QC records a separate NCR for each affected line.</p>
+      <h3 className="subh">What happened</h3>
+      <div className="grid g3">
+        <div className="full"><${Field} label="Complaint Description" req err=${E("description")}><textarea className=${"i"+bad("description")} rows="3" placeholder="What the customer reported, in their words where possible" value=${f.description} onInput=${e => set("description", e.target.value)}></textarea><//></div>
+        <div className="full"><${Field} label="Customer's Requested Action (optional)"><input className="i" placeholder="e.g. replace the batch, credit note, rework on site" value=${f.requestedAction} onInput=${e => set("requestedAction", e.target.value)}/><//></div>
+      </div>
+    </section>
+    <section className="card"><h2><span className="n">B</span>What the customer reports</h2>
+      <div className="grid g4">
+        <div className="full"><${Field} label="Complaint Type (select one or more)"><div className="chips">${typeOpts.map(t => html`<button type="button" key=${t} className=${"chip"+(f.types.includes(t) ? " on" : "")} onClick=${() => set("types", f.types.includes(t) ? f.types.filter(x => x !== t) : [...f.types, t])}>${f.types.includes(t) ? "✓ " : ""}${t}</button>`)}</div><//></div>
+        ${f.types.includes(OTHER) ? html`<div className="full"><${Field} label="Explanation for “Other”" req err=${E("typeOther")}><input className=${"i"+bad("typeOther")} value=${f.typeOther} onInput=${e => set("typeOther", e.target.value)}/><//></div>` : null}
+        <${Field} label="Customer-Reported Affected Quantity (pcs)" err=${E("custQty")}><input className=${"i"+bad("custQty")} inputMode="decimal" placeholder="If known" value=${f.custQty} onInput=${e => set("custQty", e.target.value)}/><//>
+        <${Field} label="Unit"><input className="i" value="pcs" disabled/><//>
+        <div className="full small muted" style=${{marginTop:-6}}>As reported by the customer. QC confirms the actual defective quantity on the NCR.</div>
+        <div className="full"><${Field} label=${"Photos or Supporting Attachments (optional, up to "+MAX_ATTACH+")"}>
+          <div className="row" style=${{alignItems:"flex-start"}}><${Attachments} files=${f.files} onOpen=${setLight} onRemove=${i => setF(s => ({...s, files:s.files.filter((_,j) => j !== i)}))}/>
+          ${f.files.length < MAX_ATTACH ? html`<label className="upload">${busy ? "Processing…" : "+ Add files"}<input type="file" multiple accept="image/*,.pdf,.xlsx,.xls,.doc,.docx,.txt,.csv" style=${{display:"none"}} onChange=${e => { addFiles(e.target.files); e.target.value = ""; }}/></label>` : null}</div>
+          <span className="small faint" style=${{fontWeight:400}}>Photos are compressed. Other files up to 180 KB each.</span><//></div>
+      </div>
+    </section>
+    <div className="row" style=${{justifyContent:"flex-end", marginBottom:40}}>
+      <button className="btn" disabled=${saving} onClick=${() => history.length > 1 ? history.back() : nav("complaints")}>Cancel</button>
+      ${submitted ? html`<button className="btn p" disabled=${saving} onClick=${() => save("update")}>${saving ? "Saving…" : "Save changes"}</button>` : html`
+        <button className="btn" disabled=${saving} onClick=${() => save("draft")}>${saving ? "Saving…" : "Save Draft"}</button>
+        <button className="btn p" disabled=${saving} onClick=${() => save("submit")}>${saving ? "Saving…" : "Submit to QC"}</button>`}
+    </div>
+    ${light ? html`<${Lightbox} src=${light} onClose=${() => setLight(null)}/>` : null}
+  </div>`;
+}
+
+function ComplaintList({data, me, nav}){
+  const [q, setQ] = useState(""); const [view, setView] = useState("all");
+  const sales = isSales(me), qc = canEdit(me);
+  const base = visibleComplaints(me, data.complaints).slice().sort((a,b) => (a.ccNo < b.ccNo ? 1 : -1));
+  const views = sales ? [["all","All"],["draft","Drafts"],["submitted","Submitted"]] : qc ? [["all","All"],["needs","Needs QC assessment"],["updated","Updated by Sales"],["nolink","No NCR linked"]] : [["all","All"],["nolink","No NCR linked"]];
+  const fv = {all:() => true, draft:c => c.status === "draft", submitted:c => c.status === "submitted", needs:ccNeedsQc, updated:ccFlagUpdated, nolink:c => !(c.ncrIds||[]).length};
+  const qq = norm(q);
+  const rows = base.filter(fv[view] || fv.all).filter(c => !qq || [c.ccNo, c.customer, c.orderId, c.maSX, c.productId, c.color, c.description].some(x => norm(x).includes(qq)));
+  const ncrNo = id => (data.ncrs.find(n => n.id === id) || {}).ncrNo || "";
+  const count = k => base.filter(fv[k]).length;
+  return html`<div>
+    <div className="between"><div><h1>${sales ? "My Customer Complaints" : qc ? "Complaint Inbox" : "Customer Complaints"}</h1>
+      <p className="sub">${sales ? "Your drafts and complaints submitted to QC, with QC's response and linked NCR numbers." : qc ? "Complaints submitted by Sales. Record your assessment, then create or link the NCR for each affected production line." : "Complaints submitted by Sales, with QC assessments and linked NCRs. View only."}</p></div>
+      ${sales ? html`<button className="btn p" onClick=${() => nav("new-complaint")}>+ New Complaint</button>` : null}</div>
+    <div className="row" style=${{marginBottom:12}}>
+      <div className="chips">${views.map(([k,l]) => html`<button key=${k} className=${"chip"+(view === k ? " on" : "")} onClick=${() => setView(k)}>${l} <span className="faint">${count(k)}</span></button>`)}</div>
+      <input className="i" style=${{maxWidth:340, marginLeft:"auto"}} placeholder="Search CC no., customer, Order ID, Production ID, product" value=${q} onInput=${e => setQ(e.target.value)}/>
+    </div>
+    <div className="tablewrap">${!data.loaded.complaints ? html`<div className="empty">Loading…</div>` : !rows.length ? html`<div className="empty">${base.length ? "No complaint matches." : sales ? "You have no complaints yet." : "No complaints have been submitted yet."}</div>` : html`
+      <table className="lst"><thead><tr><th>CC no.</th><th>Date Received</th><th>Customer</th><th>Order ID</th><th>Production ID</th><th>Product ID</th><th>Color</th><th>Size</th><th>Complaint Type</th><th className="num">Customer-reported</th>${sales ? html`<th>Status</th>` : html`<th>Sales</th>`}<th>QC assessment</th><th>Linked NCRs</th></tr></thead><tbody>
+      ${rows.map(c => html`<tr key=${c.id} className="click" onClick=${() => nav("cc-"+c.id)}>
+        <td className="nw"><b>${c.ccNo}</b>${ccFlagUpdated(c) ? html`<div><span className="tag upd">Updated by Sales</span></div>` : null}</td>
+        <td className="nw">${fmtD(c.dateReceived)}</td><td>${c.customer}</td><td className="nw">${c.orderId}</td><td className="nw">${c.maSX}</td>
+        <td className="nw">${c.productId}</td><td>${c.color}</td><td className="nw">${c.size}</td><td style=${{minWidth:110}}>${(c.types||[]).join(", ")}</td><td className="num">${custQtyTxt(c)}</td>
+        ${sales ? html`<td>${c.status === "draft" ? html`<span className="tag">Draft</span>` : html`<span className="tag sub">Submitted</span>`}</td>` : html`<td className="nw">${userLabel(data.users, c.createdBy)}</td>`}
+        <td>${c.status !== "submitted" ? "" : String(c.qcAssessment||"").trim() ? html`<span className="tag sub">Recorded</span>` : html`<span className="tag off">Pending</span>`}</td>
+        <td className="nw">${(c.ncrIds||[]).map(ncrNo).filter(Boolean).join(", ")}</td></tr>`)}</tbody></table>`}</div>
+    ${sales ? html`<p className="small faint" style=${{marginTop:8}}>Drafts are only visible to you until you submit them to QC.</p>` : null}
+  </div>`;
+}
+
+function ComplaintDetail({id, data, me, db, nav, toast, env}){
+  const c = data.complaints.find(x => x.id === id);
+  const [audit, setAudit] = useState(null); const [files, setFiles] = useState(null); const [light, setLight] = useState(null);
+  const [qcEdit, setQcEdit] = useState(null); const [linkSel, setLinkSel] = useState(""); const [busy, setBusy] = useState(false);
+  useEffect(() => { const u = db.collection("ccaudit").where("ccId","==",id).onSnapshot(sn => setAudit(sn.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => a.at < b.at ? 1 : -1)), () => setAudit([])); return () => u && u(); }, [id]);
+  const fileKey = c ? (c.fileIds||[]).join(",") : "";
+  useEffect(() => { if(!c) return; let alive = true; if(!(c.fileIds||[]).length){ setFiles([]); return; }
+    db.collection("ccfiles").where("ccId","==",id).get().then(sn => { if(alive) setFiles(sn.docs.map(d => ({id:d.id, ...d.data()})).filter(x => (c.fileIds||[]).includes(x.id) && !x.removed)); }).catch(() => alive && setFiles([]));
+    return () => { alive = false; }; }, [id, fileKey]);
+  if(!data.loaded.complaints) return html`<div className="empty">Loading…</div>`;
+  const visible = c && visibleComplaints(me, [c]).length;
+  if(!visible) return html`<div className="card empty">Complaint not found, or not available to your account. <button className="btn link" onClick=${() => nav("complaints")}>Back to complaints</button></div>`;
+  const sales = isSales(me), qc = canEdit(me);
+  const linked = (c.ncrIds||[]).map(i => data.ncrs.find(n => n.id === i)).filter(Boolean);
+  const kv = (k, v, cls) => html`<div className=${cls||""}><dt>${k}</dt><dd>${v || html`<span className="faint">Not provided</span>`}</dd></div>`;
+  const confirmed = {}; linked.forEach(n => { confirmed[n.unit] = (confirmed[n.unit]||0) + (Number(n.qty)||0); });
+  async function logCc(type, changes){ await db.collection("ccaudit").add({ccId:c.id, ccNo:c.ccNo, at:new Date().toISOString(), by:me.id, type, changes}); }
+  async function saveQc(){
+    if(!qc) return; setBusy(true);
+    try {
+      const changes = [];
+      if(String(qcEdit.a).trim() !== String(c.qcAssessment||"")) changes.push({field:"QC Assessment", from:c.qcAssessment||"", to:qcEdit.a.trim()});
+      if(String(qcEdit.n).trim() !== String(c.qcNotes||"")) changes.push({field:"QC Notes", from:c.qcNotes||"", to:qcEdit.n.trim()});
+      if(changes.length){ const now = new Date().toISOString(); await db.doc("complaints/"+c.id).update({qcAssessment:qcEdit.a.trim(), qcNotes:qcEdit.n.trim(), qcBy:me.id, qcAt:now, qcSeenAt:now}); await logCc("qc", changes); toast("QC assessment saved"); }
+      setQcEdit(null);
+    } catch(e){ toast(writeErr(e)); } setBusy(false);
+  }
+  async function link(ncrId){
+    if(!qc || !ncrId) return; const n = data.ncrs.find(x => x.id === ncrId); if(!n) return; setBusy(true);
+    try { const fresh = await db.doc("complaints/"+c.id).get(); const ids = (fresh.exists ? fresh.data().ncrIds : c.ncrIds) || [];
+      if(!ids.includes(ncrId)){ await db.doc("complaints/"+c.id).update({ncrIds:[...ids, ncrId]}); await logCc("link", [{field:"Linked NCRs", from:"", to:"Linked "+n.ncrNo}]); toast("Linked "+n.ncrNo); }
+      setLinkSel(""); } catch(e){ toast(writeErr(e)); } setBusy(false);
+  }
+  async function unlink(ncrId){
+    if(!qc) return; const n = data.ncrs.find(x => x.id === ncrId); setBusy(true);
+    try { const fresh = await db.doc("complaints/"+c.id).get(); const ids = (fresh.exists ? fresh.data().ncrIds : c.ncrIds) || [];
+      await db.doc("complaints/"+c.id).update({ncrIds:ids.filter(x => x !== ncrId)}); await logCc("unlink", [{field:"Linked NCRs", from:n ? n.ncrNo : ncrId, to:"Unlinked"}]); toast("Link removed"); }
+    catch(e){ toast(writeErr(e)); } setBusy(false);
+  }
+  async function markSeen(){ if(!qc) return; try { await db.doc("complaints/"+c.id).update({qcSeenAt:new Date().toISOString()}); await logCc("reviewed", []); toast("Update marked as reviewed"); } catch(e){ toast(writeErr(e)); } }
+  const typeLabel = {create:"Complaint created", submit:"Submitted to QC", qc:"QC assessment", link:"NCR link", unlink:"NCR link", reviewed:"QC reviewed Sales update", edit:"Edited", "edit-submitted":"Edited after submission"};
+  return html`<div>
+    <div className="between">
+      <div><div className="small muted"><button className="btn link" onClick=${() => nav("complaints")}>← ${sales ? "My Complaints" : qc ? "Complaint Inbox" : "Customer Complaints"}</button></div>
+        <h1 style=${{marginTop:6}}>${c.ccNo} ${c.status === "draft" ? html`<span className="tag">Draft</span>` : html`<span className="tag sub">Submitted</span>`} ${ccFlagUpdated(c) ? html`<span className="tag upd">Updated by Sales</span>` : null}</h1>
+        <p className="sub">${c.customer || "Customer not entered"} · received ${fmtD(c.dateReceived)}${c.demo ? " · demo record" : ""}</p></div>
+      <div className="row">${canEditCc(me, c) ? html`<button className="btn p" onClick=${() => nav("cc-edit-"+c.id)}>${c.status === "draft" ? "Edit / Submit" : "Edit complaint"}</button>` : null}</div>
+    </div>
+    ${qc && ccFlagUpdated(c) ? html`<div className="notice">Sales updated this complaint after it was submitted (${fmtDT(c.salesEditedAt)}). See the change history below. <button className="btn s" style=${{marginLeft:8}} onClick=${markSeen}>Mark update as reviewed</button></div>` : null}
+    ${c.status === "draft" && sales ? html`<div className="notice info">Draft: QC can't see this complaint until you submit it.</div>` : null}
+    <section className="card"><h2>Complaint</h2><dl className="kv">
+      ${kv("Date Received", fmtD(c.dateReceived))}${kv("Customer", c.customer)}${kv("Sales person in charge", userLabel(data.users, c.createdBy))}${kv("Created at", fmtDT(c.createdAt))}
+      ${kv("Complaint Description", html`<span style=${{whiteSpace:"pre-wrap"}}>${c.description}</span>`, "wide")}
+      ${kv("Customer's Requested Action", c.requestedAction, "wide")}
+    </dl></section>
+    <section className="card"><h2>Production details</h2><dl className="kv">
+      ${kv("Production ID", c.maSX)}${kv("Order ID", c.orderId)}${kv("Customer", c.customer)}<div></div>
+      ${kv("Product ID", c.productId)}${kv("Color", c.color)}${kv("Size", c.size)}<div></div>
+      ${kv("Order Quantity", qtyTxt(c.orderQty))}${kv("Stock", qtyTxt(c.stockQty))}${kv("Production Quantity", qtyTxt(c.totalLossQty))}
+    </dl></section>
+    <section className="card"><h2>What the customer reports</h2><dl className="kv">
+      ${kv("Complaint Type", (c.types||[]).length ? html`${c.types.map(t => html`<span key=${t} className="tag">${t}</span>`)}` : "")}${kv("Explanation for “Other”", c.typeOther)}
+      ${kv("Customer-Reported Affected Quantity", custQtyTxt(c) ? html`${custQtyTxt(c)} <span className="faint small">(not confirmed)</span>` : "")}
+      ${kv("QC-confirmed in linked NCRs", Object.keys(confirmed).length ? Object.entries(confirmed).map(([u,v]) => fmtN(v)+" "+u).join(" · ") : "")}
+    </dl>
+    <p className="small faint" style=${{margin:"8px 0 0"}}>The customer-reported quantity is what the customer stated. QC-confirmed quantities come only from the linked NCRs.</p>
+    <div style=${{marginTop:14}}><div className="small" style=${{fontWeight:600, color:"var(--muted)", marginBottom:6}}>Photos and attachments</div>
+      ${files === null ? html`<span className="muted small">Loading…</span>` : files.length ? html`<${Attachments} files=${files} onOpen=${setLight} env=${env} toast=${toast}/>` : html`<span className="faint small">None</span>`}</div>
+    </section>
+    ${c.status === "submitted" ? html`<section className="card"><h2>Submission</h2><dl className="kv">
+      ${kv("Submitted by", userLabel(data.users, c.submittedBy))}${kv("Submitted at", fmtDT(c.submittedAt))}${kv("Last Sales update", c.salesEditedAt ? fmtDT(c.salesEditedAt) : "")}<div></div></dl>
+      ${(c.submissions||[]).length ? html`<ul className="small muted" style=${{margin:"10px 0 0", paddingLeft:18}}>${c.submissions.map((s2,i) => html`<li key=${i}>${fmtDT(s2.at)} · ${s2.type} · ${userLabel(data.users, s2.by)}</li>`)}</ul>` : null}
+    </section>` : null}
+    ${c.status === "submitted" ? html`<section className="card"><div className="between"><h2>QC Assessment</h2>${qc && !qcEdit ? html`<button className="btn s" onClick=${() => setQcEdit({a:c.qcAssessment||"", n:c.qcNotes||""})}>${String(c.qcAssessment||"").trim() ? "Edit assessment" : "Record assessment"}</button>` : null}</div>
+      ${qcEdit ? html`<div className="grid g2"><div className="full"><${Field} label="QC Assessment"><textarea className="i" rows="3" placeholder="What QC found when checking the complaint" value=${qcEdit.a} onInput=${e => setQcEdit({...qcEdit, a:e.target.value})}></textarea><//></div>
+        <div className="full"><${Field} label="QC Notes"><textarea className="i" rows="2" placeholder="Follow-up, samples requested, information needed from Sales" value=${qcEdit.n} onInput=${e => setQcEdit({...qcEdit, n:e.target.value})}></textarea><//></div></div>
+        <div className="row" style=${{justifyContent:"flex-end", marginTop:10}}><button className="btn" onClick=${() => setQcEdit(null)}>Cancel</button><button className="btn p" disabled=${busy} onClick=${saveQc}>Save assessment</button></div>` :
+        String(c.qcAssessment||"").trim() || String(c.qcNotes||"").trim() ? html`<dl className="kv">${kv("QC Assessment", html`<span style=${{whiteSpace:"pre-wrap"}}>${c.qcAssessment}</span>`, "wide")}${kv("QC Notes", c.qcNotes ? html`<span style=${{whiteSpace:"pre-wrap"}}>${c.qcNotes}</span>` : "", "wide")}${kv("Recorded by", userLabel(data.users, c.qcBy))}${kv("Recorded at", fmtDT(c.qcAt))}</dl>` :
+        html`<p className="muted small" style=${{margin:0}}>No QC assessment yet.</p>`}
+    </section>` : null}
+    ${c.status === "submitted" ? html`<section className="card"><h2>Linked NCRs</h2>
+      <p className="small muted" style=${{marginTop:-6}}>One NCR per affected production line (Production ID, Product ID, color and size). A complaint can link to several NCRs.</p>
+      ${linked.length ? html`<table className="lst"><thead><tr><th>NCR</th><th>Production ID</th><th>Product</th><th>Detection Date</th>${sales ? null : html`<th className="num">Defective Quantity (QC)</th><th>QC Decision</th>`}${qc ? html`<th></th>` : null}</tr></thead><tbody>
+        ${linked.map(n => html`<tr key=${n.id} className=${sales ? "" : "click"} onClick=${() => !sales && nav("ncr-"+n.id)}>
+          <td className="nw"><b>${n.ncrNo}</b></td><td className="nw">${n.ref.maSX}</td><td>${n.ref.productId} · ${n.ref.color} · ${n.ref.size}</td><td className="nw">${fmtD(n.detectDate)}</td>
+          ${sales ? null : html`<td className="num">${fmtN(n.qty)} ${n.unit}</td><td>${actionTypes(n).map(a => html`<${Tag} key=${a} a=${a}/>`)}</td>`}
+          ${qc ? html`<td className="num"><button className="btn s d" disabled=${busy} onClick=${e => { e.stopPropagation(); unlink(n.id); }}>Unlink</button></td>` : null}</tr>`)}</tbody></table>` : html`<p className="muted small" style=${{margin:0}}>No NCR linked yet.</p>`}
+      ${qc ? html`<div className="grid g2" style=${{marginTop:14, alignItems:"end"}}>
+        <div><button className="btn p" onClick=${() => nav("ncr-from-"+c.id)}>+ Create linked NCR</button><p className="small faint" style=${{margin:"6px 0 0"}}>Prefills the production details, description and photos. QC confirms the defective quantity and completes the NCR.</p></div>
+        <${Field} label="Or link an existing NCR"><div className="row" style=${{flexWrap:"nowrap"}}><div style=${{flex:1}}><${NcrPicker} options=${data.ncrs.filter(n => !(c.ncrIds||[]).includes(n.id)).sort((a,b) => a.ncrNo < b.ncrNo ? 1 : -1)} value=${linkSel} onChange=${setLinkSel}/></div><button className="btn" disabled=${!linkSel || busy} onClick=${() => link(linkSel)}>Link</button></div><//>
+      </div>` : null}
+    </section>` : null}
+    <section className="card"><h2>Change History</h2>
+      ${audit === null ? html`<p className="muted small">Loading…</p>` : html`<div className="tablewrap"><table className="hist"><thead><tr><th>Time</th><th>Person in Charge</th><th>Field</th><th>Previous value</th><th>New value</th></tr></thead><tbody>
+        ${audit.flatMap(a => !(a.changes||[]).length ? [html`<tr key=${a.id}><td className="nw">${fmtDT(a.at)}</td><td className="nw">${userLabel(data.users, a.by)}</td><td colSpan="3"><b>${typeLabel[a.type] || a.type}</b></td></tr>`] :
+          a.changes.map((ch,i) => html`<tr key=${a.id+i}>${i === 0 ? html`<td className="nw" rowSpan=${a.changes.length}>${fmtDT(a.at)}</td><td className="nw" rowSpan=${a.changes.length}>${userLabel(data.users, a.by)}${a.type === "edit-submitted" ? html`<div className="faint small">after submission</div>` : null}</td>` : null}<td className="nw">${ch.field}</td><td className="muted">${ch.from || "(empty)"}</td><td>${ch.to || "(empty)"}</td></tr>`))}
+        ${!audit.length ? html`<tr><td colSpan="5" className="muted">No history yet.</td></tr>` : null}</tbody></table></div>`}
+    </section>
+    ${light ? html`<${Lightbox} src=${light} onClose=${() => setLight(null)}/>` : null}
+  </div>`;
+}
+function ComplaintEditRoute({id, data, me, db, nav, toast, env}){
+  const c = data.complaints.find(x => x.id === id);
+  if(!data.loaded.complaints) return html`<div className="empty">Loading…</div>`;
+  if(!c || !canEditCc(me, c)) return html`<div className="notice">You can only edit complaints you created.</div>`;
+  return html`<${ComplaintForm} key=${"cc"+id} mode="edit" cc=${c} data=${data} me=${me} db=${db} nav=${nav} toast=${toast} env=${env}/>`;
+}
+
+function ccDays(a, b){ if(!a || !b) return null; const d = (new Date(b) - new Date(a))/86400000; return d >= 0 ? d : null; }
+function OverviewTabs({tab, setTab, data, me, nav}){
+  return html`<div>
+    <div className="chips" style=${{marginBottom:14}}>
+      <button className=${"chip"+(tab === "ncr" ? " on" : "")} onClick=${() => setTab("ncr")}>NCR Dashboard</button>
+      <button className=${"chip"+(tab === "cc" ? " on" : "")} onClick=${() => setTab("cc")}>Customer Complaint Dashboard</button>
+    </div>
+    ${tab === "cc" ? html`<${ComplaintDashboard} data=${data} me=${me} nav=${nav}/>` : html`<${Overview} data=${data} nav=${nav}/>`}
+  </div>`;
+}
+function ComplaintDashboard({data, me, nav}){
+  const [from, setFrom] = useState(""); const [to, setTo] = useState("");
+  const [tipBind, tipNode] = useTip();
+  const sales = isSales(me), qc = canEdit(me);
+  const mine = visibleComplaints(me, data.complaints);
+  const inRange = c => (!from || c.dateReceived >= from) && (!to || c.dateReceived <= to);
+  const drafts = mine.filter(c => c.status === "draft" && inRange(c));
+  const list = mine.filter(c => c.status === "submitted" && inRange(c));
+  const awaiting = list.filter(ccNeedsQc), noNcr = list.filter(c => !(c.ncrIds||[]).length), updated = list.filter(ccFlagUpdated);
+  const resp = list.map(c => ccDays(c.submittedAt, c.qcAt)).filter(x => x !== null);
+  const avgResp = resp.length ? resp.reduce((a,b) => a+b, 0)/resp.length : null;
+  const tally = fn => { const m = {}; list.forEach(c => [...new Set(fn(c))].filter(Boolean).forEach(k => { m[k] = (m[k]||0)+1; })); return Object.entries(m).map(([label,value]) => ({label,value})).sort((a,b) => b.value - a.value); };
+  const byType = tally(c => c.types||[]); const byCust = tally(c => [c.customer]).slice(0,8); const byProd = tally(c => [c.productId]).slice(0,8);
+  const months = {}; list.forEach(c => { const k = (c.dateReceived||"").slice(0,7); if(k) months[k] = (months[k]||0)+1; });
+  const mKeys = Object.keys(months).sort(); let series = [];
+  if(mKeys.length){ let [y,m] = mKeys[0].split("-").map(Number); const [ye,me2] = mKeys[mKeys.length-1].split("-").map(Number); while(y < ye || (y === ye && m <= me2)){ const k = y+"-"+pad(m); series.push({k, v:months[k]||0}); m++; if(m > 12){ m = 1; y++; } } }
+  series = series.slice(-12); const mmax = Math.max(1, ...series.map(x => x.v));
+  const cmp = {}; const seen = new Set();
+  list.filter(c => (c.ncrIds||[]).length).forEach(c => { if(c.custQty !== null && c.custQty !== undefined && c.custQty !== "" && c.custUnit){ const u = c.custUnit; cmp[u] = cmp[u] || {cust:0, qc:0, nc:0}; cmp[u].cust += Number(c.custQty)||0; cmp[u].nc++; }
+    (c.ncrIds||[]).forEach(id => { if(seen.has(id)) return; seen.add(id); const n = data.ncrs.find(x => x.id === id); if(!n) return; const u = n.unit || "?"; cmp[u] = cmp[u] || {cust:0, qc:0, nc:0}; cmp[u].qc += Number(n.qty)||0; }); });
+  const open = list.filter(c => ccNeedsQc(c) || !(c.ncrIds||[]).length || ccFlagUpdated(c)).sort((a,b) => (a.dateReceived||"") > (b.dateReceived||"") ? 1 : -1);
+  const age = c => { const d = ccDays(c.dateReceived, new Date().toISOString()); return d === null ? "" : Math.floor(d)+" d"; };
+  const tile = (l, v, h, onClick) => html`<div className=${"tile"+(onClick ? " click" : "")} onClick=${onClick || null}><div className="l">${l}</div><div className="v">${v}</div><div className="h">${h}</div></div>`;
+  return html`<div>
+    <div className="between"><div><h1>Customer Complaint Dashboard</h1><p className="sub">${sales ? "Your customer complaints: what is still waiting on QC, and what customers complain about most." : "Customer complaints submitted by Sales: what needs QC action, where complaints come from, and how customer claims compare with QC-confirmed quantities."} <b>Date basis: Date Received.</b></p></div>
+      <div className="row"><${Field} label="Received from"><input type="date" className="i" value=${from} onChange=${e => setFrom(e.target.value)}/><//>
+      <${Field} label="To"><input type="date" className="i" value=${to} onChange=${e => setTo(e.target.value)}/><//>
+      ${from || to ? html`<button className="btn s" style=${{alignSelf:"flex-end", marginBottom:4}} onClick=${() => { setFrom(""); setTo(""); }}>Clear</button>` : null}</div></div>
+    <div className="tiles">
+      ${tile("Submitted complaints", list.length, sales ? drafts.length+" draft"+(drafts.length === 1 ? "" : "s")+" not yet submitted" : (from || to ? "in the selected range" : "all time"))}
+      ${tile("Awaiting QC assessment", awaiting.length, updated.length ? updated.length+" updated by Sales since submission" : "no assessment recorded yet")}
+      ${tile("No NCR linked", noNcr.length, "submitted, not yet linked to an NCR")}
+      ${tile("Avg. QC response", avgResp === null ? "–" : (avgResp < 1 ? "<1" : fmtN(Math.round(avgResp*10)/10))+(avgResp === null ? "" : " d"), "submission to QC assessment, "+resp.length+" assessed")}
+    </div>
+    <div className="charts">
+      <section className="card"><h2>Complaints over time (by month received)</h2>
+        ${series.length ? html`<div><div className="cols">${series.map(x => html`<div key=${x.k} className="c" ...${tipBind(x.k.slice(5)+"/"+x.k.slice(0,4)+": "+x.v+" complaint"+(x.v === 1 ? "" : "s"))}><div className="t">${x.v || ""}</div><div className="b" style=${{height:(x.v/mmax*140)+"px", background:x.v ? null : "var(--line)"}}></div></div>`)}</div>
+          <div className="colsx">${series.map(x => html`<div key=${x.k}>${x.k.slice(5)}/${x.k.slice(2,4)}</div>`)}</div></div>` : html`<p className="muted small">No data.</p>`}
+      </section>
+      <section className="card"><h2>Customer-reported vs QC-confirmed</h2>
+        <p className="small muted" style=${{marginTop:-6}}>Only complaints with a linked NCR, so both sides cover the same cases. Customer figures are as reported; QC-confirmed comes from the linked NCRs. Each unit is totalled separately.</p>
+        ${Object.keys(cmp).length ? html`<table><thead><tr><th>Unit</th><th className="num">Customer-reported</th><th className="num">QC-confirmed</th></tr></thead><tbody>
+          ${Object.entries(cmp).map(([u,v]) => html`<tr key=${u}><td>${u}</td><td className="num">${v.cust ? fmtN(v.cust)+" "+u : html`<span className="faint">–</span>`}</td><td className="num">${v.qc ? fmtN(v.qc)+" "+u : html`<span className="faint">–</span>`}</td></tr>`)}</tbody></table>` : html`<p className="muted small">No quantities yet.</p>`}
+      </section>
+      <section className="card"><h2>By Complaint Type</h2><p className="small muted" style=${{marginTop:-6}}>A complaint with several types counts once under each.</p><${BarList} rows=${byType} tipBind=${tipBind} noun="complaint(s)"/></section>
+      <section className="card"><h2>By Customer</h2><${BarList} rows=${byCust} tipBind=${tipBind} noun="complaint(s)"/></section>
+      <section className="card"><h2>By Product ID</h2><${BarList} rows=${byProd} tipBind=${tipBind} noun="complaint(s)"/></section>
+      <section className="card"><h2>Open items</h2><p className="small muted" style=${{marginTop:-6}}>Awaiting QC assessment, no NCR linked, or updated by Sales. Oldest first.</p>
+        ${open.length ? html`<table><thead><tr><th>CC no.</th><th>Customer</th><th>Status</th><th className="num">Age</th></tr></thead><tbody>
+          ${open.slice(0,10).map(c => html`<tr key=${c.id} className="click" onClick=${() => nav("cc-"+c.id)}><td className="nw"><b>${c.ccNo}</b></td><td>${c.customer}</td>
+            <td>${ccNeedsQc(c) ? html`<span className="tag">Awaiting assessment</span> ` : null}${!(c.ncrIds||[]).length ? html`<span className="tag">No NCR</span> ` : null}${ccFlagUpdated(c) ? html`<span className="tag upd">Updated by Sales</span>` : null}</td><td className="num">${age(c)}</td></tr>`)}</tbody></table>
+          ${open.length > 10 ? html`<p className="small faint">+ ${open.length - 10} more in ${sales ? "My Complaints" : "the complaint list"}.</p>` : null}` : html`<p className="muted small">Nothing open.</p>`}
+      </section>
+    </div>
+    ${tipNode}
+  </div>`;
+}
+function NcrFromComplaintRoute({id, data, me, db, nav, toast}){
+  const c = data.complaints.find(x => x.id === id);
+  const [photos, setPhotos] = useState(null);
+  useEffect(() => { if(!c) return; let alive = true;
+    db.collection("ccfiles").where("ccId","==",id).get().then(sn => { if(alive) setPhotos(sn.docs.map(d => d.data()).filter(x => !x.removed && (x.mime||"").startsWith("image/")).slice(0, MAX_PHOTOS).map(x => ({dataUrl:x.dataUrl, name:x.name, isNew:true}))); }).catch(() => alive && setPhotos([]));
+    return () => { alive = false; }; }, [id, !!c]);
+  if(!canEdit(me)) return html`<div className="notice">Only QC accounts can create NCRs.</div>`;
+  if(!data.loaded.complaints) return html`<div className="empty">Loading…</div>`;
+  if(!c || c.status !== "submitted") return html`<div className="card empty">Complaint not found.</div>`;
+  if(photos === null) return html`<div className="empty">Loading complaint evidence…</div>`;
+  const defectNames = activeNames(data.config.defects);
+  const defects = (c.types||[]).filter(t => defectNames.includes(t));
+  const pre = {...emptyForm(), maSX:c.maSX||"", p:{...blankP(), orderNo:c.orderId||"", productId:c.productId||"", color:c.color||"", size:c.size||"", company:c.customer||"", orderQty:qStr(c.orderQty), stockQty:qStr(c.stockQty), totalLossQty:qStr(c.totalLossQty)},
+    detectDate:c.dateReceived || today(), defects, defectOther:defects.includes(OTHER) ? c.typeOther||"" : "", description:"Customer complaint "+c.ccNo+": "+(c.description||""), photos};
+  return html`<${NcrForm} key=${"cc"+id} mode="create" prefill=${pre} fromCc=${c} data=${data} me=${me} db=${db} nav=${nav} toast=${toast}/>`;
+}
+
+/* ================= app shell ================= */
+function App(){
+  const [env, setEnv] = useState({ready:false, db:null, local:false, downloads:null, canWrite:null});
+  useEffect(() => { (async () => {
+    let db = null, dl = null, u = null;
+    if(window.claude && claude.use){ [db, dl, u] = await Promise.all([safe(() => claude.use("db")), safe(() => claude.use("downloads")), safe(() => claude.use("user"))]); }
+    let local = false; if(!db){ db = LocalDB(); local = true; }
+    const cw = u && !local ? await safe(() => u.can("data.write")) : null;
+    setEnv({ready:true, db, local, downloads:dl, canWrite:cw});
+  })(); }, []);
+  const data = useData(env.db);
+  const [uid, setUid] = useState(ss.get());
+  const [route, nav] = useHashRoute();
+  const [toastMsg, setToastMsg] = useState(null);
+  const tRef = useRef(null);
+  const toast = m => { setToastMsg(m); clearTimeout(tRef.current); tRef.current = setTimeout(() => setToastMsg(null), 3000); };
+  const [overTab, setOverTab] = useState("ncr");
+  const [listState, setListState] = useState({filters:{...EMPTY_FILTERS}, sort:{key:"ncrNo", dir:"desc"}});
+  if(!env.ready) return html`<div className="empty">Loading…</div>`;
+  const me = data.users.find(u => u.id === uid && u.active !== false);
+  if(!me) return html`<${Login} data=${data} env=${env} onLogin=${id => { ss.set(id); setUid(id); const u = data.users.find(x => x.id === id); nav(u && u.role === "sales" ? "complaints" : "tong-quan"); }}/>`;
+  let page, navKey = route;
+  const common = {data, me, db:env.db, nav, toast};
+  const ccm = route.match(/^(cc-edit|cc|ncr-from)-(.+)$/);
+  const m = ccm ? null : route.match(/^(ncr|sua|lien-quan)-(.+)$/);
+  const salesRoute = route === "complaints" || route === "new-complaint" || route === "production-ids" || route === "complaint-dashboard" || (ccm && ccm[1] !== "ncr-from");
+  if(isSales(me) && !salesRoute){ navKey = "complaints"; page = html`<${ComplaintList} ...${common}/>`; }
+  else if(isSales(me) && route === "production-ids") page = html`<${ProdRefs} ...${common} openOrder=${() => {}}/>`;
+  else if(ccm){
+    navKey = "complaints";
+    if(ccm[1] === "cc") page = html`<${ComplaintDetail} key=${ccm[2]} id=${ccm[2]} ...${common} env=${env}/>`;
+    else if(ccm[1] === "cc-edit") { page = html`<${ComplaintEditRoute} id=${ccm[2]} ...${common} env=${env}/>`; }
+    else page = html`<${NcrFromComplaintRoute} id=${ccm[2]} ...${common}/>`;
+  } else if(route === "complaints") page = html`<${ComplaintList} ...${common}/>`;
+  else if(route === "complaint-dashboard"){ if(isSales(me)) page = html`<${ComplaintDashboard} ...${common}/>`; else { navKey = "tong-quan"; page = html`<${OverviewTabs} tab="cc" setTab=${t => { setOverTab(t); nav("tong-quan"); }} ...${common}/>`; } }
+  else if(route === "new-complaint") page = isSales(me) ? html`<${ComplaintForm} key="newcc" mode="create" ...${common} env=${env}/>` : html`<div className="notice">Only Sales accounts can create customer complaints.</div>`;
+  else if(m){
+    navKey = "danh-sach";
+    if(m[1] === "ncr") page = html`<${NcrDetail} key=${m[2]} id=${m[2]} ...${common}/>`;
+    else if(m[1] === "sua") page = html`<${EditRoute} id=${m[2]} ...${common}/>`;
+    else { page = html`<${RelatedRoute} id=${m[2]} ...${common}/>`; navKey = "tao-ncr"; }
+  } else if(route === "danh-sach") page = html`<${NcrList} ...${common} env=${env} state=${listState} setState=${setListState}/>`;
+  else if(route === "tao-ncr") page = canEdit(me) ? html`<${NcrForm} key="new" mode="create" ...${common}/>` : html`<div className="notice">Only QC accounts can create NCRs.</div>`;
+  else if(route === "quan-tri") page = html`<${Admin} ...${common}/>`;
+  else if(route === "production-ids") page = html`<${ProdRefs} ...${common} openOrder=${o => { setListState(s => ({...s, filters:{...EMPTY_FILTERS, q:o}})); nav("danh-sach"); }}/>`;
+  else { navKey = "tong-quan"; page = html`<${OverviewTabs} tab=${overTab} setTab=${setOverTab} ...${common}/>`; }
+  const inbox = visibleComplaints(me, data.complaints).filter(c => ccNeedsQc(c) || ccFlagUpdated(c)).length;
+  const items = isSales(me) ? [["complaint-dashboard","Dashboard"],["complaints","My Complaints"],["new-complaint","New Complaint"],["production-ids","Production IDs"]] :
+    [["tong-quan","Overview"],["danh-sach","NCR list"], ...(canEdit(me) ? [["tao-ncr","Create NCR"]] : []), ...(canEdit(me) || me.role === "mgmt" ? [["production-ids","Production IDs"]] : []),
+     ["complaints", canEdit(me) ? "Complaint Inbox" : "Customer Complaints"], ...(isAdmin(me) ? [["quan-tri","Administration"]] : [])];
+  return html`<div className="layout">
+    <aside className="side">
+      <div className="brand">Quality Control System<small>Prototype v11</small></div>
+      <nav>${items.map(([k,l]) => html`<a key=${k} href=${"#"+k} className=${navKey === k ? "on" : ""}>${l}${k === "complaints" && canEdit(me) && inbox ? html`<span className="navbadge">${inbox}</span>` : null}</a>`)}</nav>
+      <div className="me"><b>${me.name}</b>${ROLES[me.role]} · @${me.username}<br/><button onClick=${() => { ss.set(null); setUid(null); }}>Switch account</button></div>
+      <div className="persist">${env.local ? "Data is stored in this browser only, not shared." : "Data is kept in the artifact's shared store: everyone it is shared with sees it."} The login is simulated and not secure.</div>
+    </aside>
+    <main>
+      ${data.err ? html`<div className="notice">${data.err}</div>` : null}
+      ${env.canWrite === false && canEdit(me) ? html`<div className="notice">Your claude.ai access to this artifact is view-only, so NCRs can't be saved.</div>` : null}
+      ${page}
+    </main>
+    ${toastMsg ? html`<div className="toast">${toastMsg}</div>` : null}
+  </div>`;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(html`<${App}/>`);
+})();
+</script>
+</body>
+</html>
